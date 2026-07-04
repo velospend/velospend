@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -25,7 +25,8 @@ import ModalSelector, { ModalOption } from "../../components/common/ModalSelecto
 import NoteInput from "../../components/common/NoteInput";
 import { getDatabase } from "../../database/db";
 import uuid from "react-native-uuid";
-import { useRoute, RouteProp } from "@react-navigation/native";
+import { useRoute } from "@react-navigation/native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
 const TRANSACTION_TYPES: {
   value: TransactionType;
@@ -280,12 +281,21 @@ useEffect(() => {
 };
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1"
-      style={{ backgroundColor: COLORS.background }}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
-    >
+    // <KeyboardAvoidingView
+    //   className="flex-1"
+    //   style={{ backgroundColor: COLORS.background }}
+    //   behavior={Platform.OS === "ios" ? "padding" : "height"}
+    //   keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
+    // >
+      <KeyboardAwareScrollView
+      style={{ flex: 1, backgroundColor: COLORS.background }}
+  contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+  keyboardShouldPersistTaps="handled"
+  enableOnAndroid={true}
+  enableAutomaticScroll={true}
+  extraScrollHeight={20}
+  showsVerticalScrollIndicator={false}
+      >
       <StatusBar barStyle="light-content" backgroundColor={activeColor} />
 
       {/* Header */}
@@ -339,12 +349,12 @@ useEffect(() => {
         </View>
       </View>
 
-      <ScrollView
+      {/* <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 16, paddingBottom: 120 }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
-      >
+      > */}
         {/* Date & Time */}
         <SectionCard title="Date & Time" colors={COLORS}>
           <View className="flex-row gap-3">
@@ -680,7 +690,7 @@ useEffect(() => {
   {loading ? "Saving..." : isEditing ? "Update Transaction" : "Save Transaction"}
 </Text>
         </TouchableOpacity>
-      </ScrollView>
+      {/* </ScrollView> */}
 
       {/* Modals */}
       <ModalSelector
@@ -718,7 +728,8 @@ useEffect(() => {
         onSelect={(opt) => setSelectedPlanner(planners.find((p) => p.id === opt.id) || null)}
         onClose={() => setShowPlannerModal(false)}
       />
-    </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
+    // </KeyboardAvoidingView>
   );
 }
 
