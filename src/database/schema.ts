@@ -204,5 +204,56 @@ export const seedGuestUser = (): string => {
 
   seedDefaultCategories(id);
 
+// ─── Starter Accounts ─────────────────────────────────────────────────────
+  const bankAccountId = uuid.v4() as string;
+  const cashAccountId = uuid.v4() as string;
+
+  db.runSync(
+    `INSERT INTO accounts (id, user_id, name, type, total_amount, current_balance, currency, is_active, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [bankAccountId, id, "Bank", "savings", 0, 0, "INR", 1, now]
+  );
+
+  db.runSync(
+    `INSERT INTO accounts (id, user_id, name, type, total_amount, current_balance, currency, is_active, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [cashAccountId, id, "Cash", "cash", 0, 0, "INR", 1, now]
+  );
+
+  // ─── Starter Planner ──────────────────────────────────────────────────────
+  const plannerId = uuid.v4() as string;
+  const startDate = new Date();
+  startDate.setDate(1); // first day of current month
+  const endDate = new Date(startDate);
+  endDate.setMonth(endDate.getMonth() + 1);
+  endDate.setDate(0); // last day of current month
+
+  db.runSync(
+    `INSERT INTO planners (id, user_id, title, type, total_planned, start_date, end_date, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      plannerId, id, "Grocery",
+      "expense", 0,
+      startDate.toISOString(),
+      endDate.toISOString(),
+      now,
+    ]
+  );
+
+  // ─── Starter Planner Records ──────────────────────────────────────────────
+  // find food category from default categories
+  const foodCategory = db.getFirstSync<{ id: string }>(
+    `SELECT id FROM categories WHERE user_id = ? AND name = 'Food & Dining' LIMIT 1`,
+    [id]
+  );
+
+  if (foodCategory) {
+    db.runSync(
+      `INSERT INTO planner_records (id, planner_id, category_id, planned_amount, note, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [uuid.v4() as string, plannerId, foodCategory.id, 0, "Starter grocery budget", now]
+    );
+  }
+
   return id;
 };
