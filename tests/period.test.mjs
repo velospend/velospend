@@ -71,3 +71,12 @@ test("year is the 12 months that begin in January, even mid-year", () => {
   // 5 January still belongs to the year that began the January before.
   assert.equal(p.getReportRange("this_year", d(2027, 1, 5), 10).start.getFullYear(), 2026);
 });
+test("a planner covers its first day through its last", () => {
+  const start = d(2026, 12, 10, 15).toISOString(); // stored with a time of day
+  const end = d(2027, 1, 9, 15).toISOString();
+  const on = (...x) => p.isActiveOn(start, end, d(...x));
+  assert.equal(on(2026, 12, 9, 23, 59), false);
+  assert.equal(on(2026, 12, 10, 0, 5), true);
+  assert.equal(on(2027, 1, 9, 23, 30), true);
+  assert.equal(on(2027, 1, 10, 0, 5), false);
+});

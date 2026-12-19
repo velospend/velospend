@@ -77,3 +77,7 @@ export const formatPeriod = (period: Period, startDay: number, now?: Date): stri
 /** Whether something with this last day is over on `date`. The last day itself still counts. */
 export const isExpiredOn = (endDate: string, date: Date): boolean =>
   endOfDay(new Date(endDate)) < date;
+
+/** Whether `date` falls within these days, counting all of the first and last. */
+export const isActiveOn = (startDate: string, endDate: string, date: Date): boolean =>
+  startOfDay(new Date(startDate)) <= date && !isExpiredOn(endDate, date);

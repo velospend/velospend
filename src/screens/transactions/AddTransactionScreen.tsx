@@ -14,7 +14,7 @@ import { useThemeStore } from "../../store/useThemeStore";
 import { getTransactionById, updateTransaction, getPreviousNotes, createTransaction, getLastAccountId, getTopCategoryIds } from "../../database/queries/transactions";
 import { getCategoriesByUser } from "../../database/queries/categories";
 import { getAccountsByUser } from "../../database/queries/accounts";
-import { getPlannersByUser } from "../../database/queries/planners";
+import { getPlannersByUser, getPlannerIdsForCategory } from "../../database/queries/planners";
 import { useUserStore } from "../../store/useUserStore";
 import { TransactionType, Account, Category, Planner } from "../../types";
 import ModalSelector, { ModalOption } from "../../components/common/ModalSelector";
@@ -24,7 +24,7 @@ import uuid from "react-native-uuid";
 import { useRoute } from "@react-navigation/native";
 import { useMoney } from "../../hooks/useMoney";
 import { getCurrencySymbol } from "../../utils";
-import { formatRange, isExpiredOn } from "../../utils/period";
+import { formatRange, isActiveOn, isExpiredOn } from "../../utils/period";
 import KeyboardForm from "../../components/common/KeyboardForm";
 import ScreenHeader from "../../components/common/ScreenHeader";
 import SegmentedControl, { Segment } from "../../components/common/SegmentedControl";
@@ -78,6 +78,8 @@ export default function AddTransactionScreen() {
   // ─── Planner ───────────────────────────────────────────────────────────────
   const [planners, setPlanners] = useState<Planner[]>([]);
   const [selectedPlanner, setSelectedPlanner] = useState<Planner | null>(null);
+  const [plannerChosen, setPlannerChosen] = useState(false); // or removed, by the user
+  const [matchingPlanners, setMatchingPlanners] = useState<Planner[]>([]);
   const [showPlannerModal, setShowPlannerModal] = useState(false);
 
   // ─── Note & Description ────────────────────────────────────────────────────
@@ -124,6 +126,17 @@ export default function AddTransactionScreen() {
       active.find((a) => a.id === lastId) ?? (active.length === 1 ? active[0] : null)
     );
   }, [type, user, isEditing, accountChosen]);
+
+  // choose the planner that budgets for this category on this date, if there is just one
+  useEffect(() => {
+    if (!user || isEditing) return;
+    const ids = selectedCategory ? getPlannerIdsForCategory(user.id, selectedCategory.id) : [];
+    const matches = planners.filter(
+      (p) => ids.includes(p.id) && p.type === type && isActiveOn(p.startDate, p.endDate, dateTime)
+    );
+    setMatchingPlanners(matches);
+    if (!plannerChosen) setSelectedPlanner(matches.length === 1 ? matches[0] : null);
+  }, [user, isEditing, planners, type, selectedCategory, dateTime, plannerChosen]);
 
   // pre-fill data if editing
 useEffect(() => {
@@ -223,6 +236,12 @@ useEffect(() => {
     setType(newType);
     setSelectedCategory(null);
     setSelectedPlanner(null);
+    setPlannerChosen(false);
+  };
+
+  const choosePlanner = (planner: Planner | null) => {
+    setPlannerChosen(true);
+    setSelectedPlanner(planner);
   };
 
   // ─── Save ──────────────────────────────────────────────────────────────────
@@ -588,49 +607,63 @@ useEffect(() => {
         {/* Planner — only for expense and income */}
         {(type === "expense" || type === "income") && (
           <SectionCard title="Link to Planner (Optional)" colors={COLORS}>
-            <TouchableOpacity accessibilityRole="button"
-              onPress={() => setShowPlannerModal(true)}
-              className="flex-row items-center rounded-xl px-3 py-3"
+            {!selectedPlanner && matchingPlanners.length > 1 && (
+              <View className="flex-row flex-wrap mb-3" style={{ gap: 8 }}>
+                {matchingPlanners.map((p) => (
+                  <Chip
+                    key={p.id}
+                    label={`${p.title} · ${formatRange(new Date(p.startDate), new Date(p.endDate))}`}
+                    icon="clipboard-list"
+                    iconColor={COLORS.link}
+                    selected={false}
+                    activeColor={activeColor}
+                    onPress={() => choosePlanner(p)}
+                    colors={COLORS}
+                  />
+                ))}
+              </View>
+            )}
+            {/* Side by side, not nested, so screen readers can reach both buttons */}
+            <View
+              className="flex-row items-center rounded-xl"
               style={{
                 backgroundColor: COLORS.gray100,
                 borderWidth: 1,
                 borderColor: selectedPlanner ? activeColor : COLORS.border,
               }}
             >
-              <MaterialCommunityIcons
-                name="clipboard-list-outline"
-                size={20}
-                color={selectedPlanner ? activeColor : COLORS.gray400}
-              />
-              <Text
-                className="flex-1 text-sm ml-2 font-semibold"
-                style={{
-                  color: selectedPlanner
-                    ? COLORS.textPrimary
-                    : COLORS.textMuted,
-                }}
+              <TouchableOpacity accessibilityRole="button"
+                onPress={() => setShowPlannerModal(true)}
+                className="flex-1 flex-row items-center px-3 py-3"
               >
-                {selectedPlanner ? selectedPlanner.title : "Select planner..."}
-              </Text>
-              <View className="flex-row items-center gap-2">
-                {selectedPlanner && (
-                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Remove planner" hitSlop={12}
-                    onPress={() => setSelectedPlanner(null)}
-                  >
-                    <MaterialCommunityIcons
-                      name="close-circle"
-                      size={18}
-                      color={COLORS.gray400}
-                    />
-                  </TouchableOpacity>
-                )}
                 <MaterialCommunityIcons
-                  name="chevron-down"
+                  name="clipboard-list-outline"
                   size={20}
-                  color={COLORS.gray400}
+                  color={selectedPlanner ? activeColor : COLORS.gray400}
                 />
-              </View>
-            </TouchableOpacity>
+                <Text
+                  className="flex-1 text-sm ml-2 font-semibold"
+                  style={{ color: selectedPlanner ? COLORS.textPrimary : COLORS.textMuted }}
+                >
+                  {selectedPlanner ? selectedPlanner.title : "Select planner..."}
+                </Text>
+                {selectedPlanner && !plannerChosen && !isEditing && (
+                  <Text className="text-xs font-semibold mr-2" style={{ color: COLORS.textMuted }}>
+                    Auto
+                  </Text>
+                )}
+                <MaterialCommunityIcons name="chevron-down" size={20} color={COLORS.gray400} />
+              </TouchableOpacity>
+              {selectedPlanner && (
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Remove planner"
+                  onPress={() => choosePlanner(null)}
+                  className="items-center justify-center"
+                  style={{ width: 44, height: 44 }}
+                >
+                  <MaterialCommunityIcons name="close-circle" size={18} color={COLORS.gray400} />
+                </TouchableOpacity>
+              )}
+            </View>
           </SectionCard>
         )}
 
@@ -724,7 +757,7 @@ useEffect(() => {
         options={plannerOptions}
         collapsed={{ options: expiredPlannerOptions, noun: "expired planners" }}
         selectedId={selectedPlanner?.id}
-        onSelect={(opt) => setSelectedPlanner(planners.find((p) => p.id === opt.id) || null)}
+        onSelect={(opt) => choosePlanner(planners.find((p) => p.id === opt.id) || null)}
         onClose={() => setShowPlannerModal(false)}
       />
       </View>

@@ -36,6 +36,20 @@ export const getPlannersByUser = (userId: string): Planner[] => {
   }));
 };
 
+/**
+ * Planners with money planned for a category. Linking a transaction adds its
+ * category at 0, so a one-off link does not count.
+ */
+export const getPlannerIdsForCategory = (userId: string, categoryId: string): string[] =>
+  getDatabase()
+    .getAllSync<{ id: string }>(
+      `SELECT DISTINCT p.id FROM planners p
+       JOIN planner_records r ON r.planner_id = p.id
+       WHERE p.user_id = ? AND r.category_id = ? AND r.planned_amount > 0`,
+      [userId, categoryId]
+    )
+    .map((row) => row.id);
+
 export const deletePlanner = (id: string): void => {
   const db = getDatabase();
   db.runSync(`DELETE FROM planners WHERE id = ?`, [id]);
