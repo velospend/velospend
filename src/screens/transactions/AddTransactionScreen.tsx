@@ -9,7 +9,7 @@ import {
 import { useNavigation } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { COLORS, SHADOWS } from "../../constants";
+import { COLORS, SHADOWS, DEFAULT_CURRENCY } from "../../constants";
 import { useThemeStore } from "../../store/useThemeStore";
 import { getTransactionById, updateTransaction, getPreviousNotes, createTransaction, getLastAccountId, getTopCategoryIds } from "../../database/queries/transactions";
 import { getCategoriesByUser } from "../../database/queries/categories";
@@ -130,13 +130,18 @@ export default function AddTransactionScreen() {
   // choose the planner that budgets for this category on this date, if there is just one
   useEffect(() => {
     if (!user || isEditing) return;
-    const ids = selectedCategory ? getPlannerIdsForCategory(user.id, selectedCategory.id) : [];
+    // Planners have no currency of their own: they count in the default one.
+    const sameCurrency = !selectedAccount || selectedAccount.currency === DEFAULT_CURRENCY;
+    const ids =
+      selectedCategory && sameCurrency
+        ? getPlannerIdsForCategory(user.id, selectedCategory.id)
+        : [];
     const matches = planners.filter(
       (p) => ids.includes(p.id) && p.type === type && isActiveOn(p.startDate, p.endDate, dateTime)
     );
     setMatchingPlanners(matches);
     if (!plannerChosen) setSelectedPlanner(matches.length === 1 ? matches[0] : null);
-  }, [user, isEditing, planners, type, selectedCategory, dateTime, plannerChosen]);
+  }, [user, isEditing, planners, type, selectedCategory, selectedAccount, dateTime, plannerChosen]);
 
   // pre-fill data if editing
 useEffect(() => {

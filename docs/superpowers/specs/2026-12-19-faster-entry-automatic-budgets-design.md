@@ -33,7 +33,8 @@ preselected.
 
 - it has the same type (expense or income);
 - the transaction's date is from its first day through its last day;
-- it lists that category with a planned amount above ₹0.
+- it lists that category with a planned amount above ₹0;
+- the account is in rupees, because planners count in rupees. Linking by hand is still possible.
 
 | Planners that fit | Result |
 |---|---|

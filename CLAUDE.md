@@ -39,7 +39,7 @@ Settings are stored in AsyncStorage under `velospend_settings` (theme, currency 
 
 **Months**: the user's month can start on any day from 1 to 28 (`monthStartDay` in the settings, read through `useMonthStartStore`). Transactions, Reports and new planners all follow it, so use the helpers in `src/utils/period.ts` instead of calendar-month arithmetic. `date_time` is stored in UTC: group by day in SQL with `date(date_time, 'localtime')`. A planner counts as active through the end of its last day (`isExpiredOn`).
 
-**Automatic planner**: for a new transaction, `AddTransactionScreen` selects the planner if exactly one covers the date and has money planned for the category. Linking adds a category to a planner at 0, so only `planned_amount > 0` counts. A planner the user picks or removes is left alone, and editing never changes it.
+**Automatic planner**: for a new transaction, `AddTransactionScreen` selects the planner if exactly one covers the date and has money planned for the category. Linking adds a category to a planner at 0, so only `planned_amount > 0` counts. Accounts in another currency are skipped, because planners count in `DEFAULT_CURRENCY`. A planner the user picks or removes is left alone, and editing never changes it.
 
 **Navigation** (`src/navigation/index.tsx`): four tabs (Home, Planners, Reports, Calculators), each with its own stack; param lists are in `src/types`. `MoreStackNavigator` is defined but not mounted: the More screens are reached through `HomeStack`, so register new ones there. Add and Edit routes share one component, which switches to edit mode when an id param is present.
 
