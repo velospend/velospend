@@ -1,7 +1,8 @@
 import { getDatabase } from "../db";
+import { Period } from "../../utils/period";
 
 export interface MonthlySummary {
-  month: string;
+  start: Date;
   income: number;
   expense: number;
 }
@@ -23,7 +24,8 @@ export interface ReportSummary {
 }
 
 export interface DailyData {
-  day: number;
+  /** Local date, YYYY-MM-DD */
+  date: string;
   income: number;
   expense: number;
 }
@@ -72,32 +74,16 @@ export const getReportSummary = (
   return { totalIncome, totalExpense, totalInvestment, savings };
 };
 
-export const getMonthlySummary = (
-  userId: string,
-  startDate: string,
-  endDate: string
-): MonthlySummary[] => {
-  const db = getDatabase();
-
-  const rows = db.getAllSync<any>(
-    `SELECT 
-      strftime('%Y-%m', date_time) as month,
-      SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END) as income,
-      SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END) as expense
-     FROM transactions
-     WHERE user_id = ? AND is_archived = 0
-     AND date_time >= ? AND date_time <= ?
-     GROUP BY strftime('%Y-%m', date_time)
-     ORDER BY month ASC`,
-    [userId, startDate, endDate]
-  );
-
-  return rows.map((row) => ({
-    month: row.month,
-    income: row.income ?? 0,
-    expense: row.expense ?? 0,
-  }));
-};
+/** One entry per period, including the ones with no transactions. */
+export const getMonthlySummary = (userId: string, periods: Period[]): MonthlySummary[] =>
+  periods.map(({ start, end }) => {
+    const { totalIncome, totalExpense } = getReportSummary(
+      userId,
+      start.toISOString(),
+      end.toISOString()
+    );
+    return { start, income: totalIncome, expense: totalExpense };
+  });
 
 export const getCategorySummary = (
   userId: string,
@@ -136,35 +122,6 @@ export const getCategorySummary = (
   }));
 };
 
-export const getDateRange = (period: string): { startDate: Date; endDate: Date } => {
-  const now = new Date();
-  const endDate = new Date(now);
-  endDate.setHours(23, 59, 59, 999);
-  let startDate = new Date(now);
-
-  switch (period) {
-    case "this_month":
-      startDate = new Date(now.getFullYear(), now.getMonth(), 1);
-      break;
-    case "3_months":
-      startDate = new Date(now);
-      startDate.setMonth(startDate.getMonth() - 3);
-      break;
-    case "6_months":
-      startDate = new Date(now);
-      startDate.setMonth(startDate.getMonth() - 6);
-      break;
-    case "this_year":
-      startDate = new Date(now.getFullYear(), 0, 1);
-      break;
-    default:
-      startDate = new Date(now.getFullYear(), now.getMonth(), 1);
-  }
-
-  startDate.setHours(0, 0, 0, 0);
-  return { startDate, endDate };
-};
-
 export const getDailyData = (
   userId: string,
   startDate: string,
@@ -174,19 +131,19 @@ export const getDailyData = (
 
   const rows = db.getAllSync<any>(
     `SELECT 
-      CAST(strftime('%d', date_time) AS INTEGER) as day,
+      date(date_time, 'localtime') as date,
       SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END) as income,
       SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END) as expense
      FROM transactions
      WHERE user_id = ? AND is_archived = 0
      AND date_time >= ? AND date_time <= ?
-     GROUP BY strftime('%d', date_time)
-     ORDER BY day ASC`,
+     GROUP BY date(date_time, 'localtime')
+     ORDER BY date ASC`,
     [userId, startDate, endDate]
   );
 
   return rows.map((row) => ({
-    day: row.day,
+    date: row.date,
     income: row.income ?? 0,
     expense: row.expense ?? 0,
   }));

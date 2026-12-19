@@ -15,7 +15,6 @@ import {
   getReportSummary,
   getMonthlySummary,
   getCategorySummary,
-  getDateRange,
   ReportSummary,
   MonthlySummary,
   CategorySummary,
@@ -24,6 +23,14 @@ import {
 import { useUserStore } from "../../store/useUserStore";
 import { getDailyData, getAccountBalances, DailyData, AccountBalance } from "../../database/queries/reports";
 import { Svg, Path, Circle, Line, Text as SvgText, G, Rect } from "react-native-svg";
+import { useMonthStartStore } from "../../store/useMonthStartStore";
+import {
+  endOfDay,
+  getReportRange,
+  periodsBetween,
+  ReportKind,
+  startOfDay,
+} from "../../utils/period";
 import { useMoney } from "../../hooks/useMoney";
 import ScreenHeader from "../../components/common/ScreenHeader";
 import BottomSheet from "../../components/common/BottomSheet";
@@ -31,7 +38,7 @@ import PressableScale from "../../components/common/PressableScale";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
-const PERIODS = [
+const PERIODS: { label: string; value: ReportKind | "custom" }[] = [
   { label: "Month", value: "this_month" },
   { label: "3M", value: "3_months" },
   { label: "6M", value: "6_months" },
@@ -44,7 +51,7 @@ export default function ReportsScreen() {
   const { user } = useUserStore();
   const { colors: COLORS } = useThemeStore();
 
-  const [period, setPeriod] = useState("this_month");
+  const [period, setPeriod] = useState<ReportKind | "custom">("this_month");
   const [customStart, setCustomStart] = useState(new Date());
   const [customEnd, setCustomEnd] = useState(new Date());
   const [showStartPicker, setShowStartPicker] = useState(false);
@@ -66,63 +73,31 @@ export default function ReportsScreen() {
   const [accountBalances, setAccountBalances] = useState<AccountBalance[]>([]);
   const [accountChartType, setAccountChartType] = useState<"donut" | "bar">("bar");
 
+  const { startDay } = useMonthStartStore();
+  const range =
+    period === "custom"
+      ? { start: startOfDay(customStart), end: endOfDay(customEnd) }
+      : getReportRange(period, new Date(), startDay);
+  const rangeStart = range.start.toISOString();
+  const rangeEnd = range.end.toISOString();
+
   const loadReports = useCallback(() => {
-  if (!user) return;
+    if (!user) return;
+    const periods = periodsBetween(new Date(rangeStart), new Date(rangeEnd), startDay);
 
-  let startDate: Date;
-  let endDate: Date;
-
-  if (period === "custom") {
-    startDate = customStart;
-    endDate = customEnd;
-  } else {
-    const range = getDateRange(period);
-    startDate = range.startDate;
-    endDate = range.endDate;
-  }
-
-  const start = startDate.toISOString();
-  const end = endDate.toISOString();
-
-  setSummary(getReportSummary(user.id, start, end));
-  setMonthlySummary(getMonthlySummary(user.id, start, end));
-  setExpenseCategories(getCategorySummary(user.id, start, end, "expense"));
-  setIncomeCategories(getCategorySummary(user.id, start, end, "income"));
-  setDailyData(getDailyData(user.id, start, end));
-  setAccountBalances(getAccountSpending(user.id, start, end));
-}, [user, period, customStart, customEnd]);
+    setSummary(getReportSummary(user.id, rangeStart, rangeEnd));
+    setMonthlySummary(getMonthlySummary(user.id, periods));
+    setExpenseCategories(getCategorySummary(user.id, rangeStart, rangeEnd, "expense"));
+    setIncomeCategories(getCategorySummary(user.id, rangeStart, rangeEnd, "income"));
+    setDailyData(getDailyData(user.id, rangeStart, rangeEnd));
+    setAccountBalances(getAccountSpending(user.id, rangeStart, rangeEnd));
+  }, [user, rangeStart, rangeEnd, startDay]);
 
   useFocusEffect(
     useCallback(() => {
       loadReports();
     }, [loadReports])
   );
-
-  // ─── Bar Chart Data ───────────────────────────────────────────────────────
-
-  const barChartData = {
-    labels: monthlySummary.length > 0
-      ? monthlySummary.map((m) => {
-          const [year, month] = m.month.split("-");
-          return new Date(parseInt(year), parseInt(month) - 1).toLocaleDateString("en-IN", { month: "short" });
-        })
-      : ["No Data"],
-    datasets: [
-      {
-        data: monthlySummary.length > 0
-          ? monthlySummary.map((m) => m.income)
-          : [0],
-        color: () => COLORS.income,
-      },
-      {
-        data: monthlySummary.length > 0
-          ? monthlySummary.map((m) => m.expense)
-          : [0],
-        color: () => COLORS.expense,
-      },
-    ],
-    legend: ["Income", "Expense"],
-  };
 
   const activeCategories = activeCategoryTab === "expense"
     ? expenseCategories
@@ -173,14 +148,11 @@ export default function ReportsScreen() {
           })}
         </ScrollView>
 
-        {/* Custom date range display */}
-        {period === "custom" && (
-          <Text className="text-xs mt-2" style={{ color: COLORS.textSecondary }}>
-            {customStart.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
-            {" → "}
-            {customEnd.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
-          </Text>
-        )}
+        <Text className="text-xs mt-2" style={{ color: COLORS.textSecondary }}>
+          {range.start.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+          {" → "}
+          {range.end.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+        </Text>
       </ScreenHeader>
 
       <ScrollView
@@ -839,7 +811,8 @@ function CustomBarChart({ data }: { data: MonthlySummary[] }) {
   );
 
   const barGroupWidth = barAreaWidth / data.length;
-  const barWidth = Math.min((barGroupWidth - 8) / 2, 20);
+  const barWidth = Math.max(Math.min((barGroupWidth - 8) / 2, 20), 1);
+  const labelEvery = Math.ceil(data.length / 12);
 
   // y axis labels
   const yLabels = [0, 0.25, 0.5, 0.75, 1].map((ratio) =>
@@ -883,9 +856,10 @@ function CustomBarChart({ data }: { data: MonthlySummary[] }) {
         const incomeY = paddingTop + barAreaHeight - incomeHeight;
         const expenseY = paddingTop + barAreaHeight - expenseHeight;
 
-        const [year, month] = item.month.split("-");
-        const label = new Date(parseInt(year), parseInt(month) - 1)
-          .toLocaleDateString("en-IN", { month: "short" });
+        const label =
+          index % labelEvery === 0
+            ? item.start.toLocaleDateString("en-IN", { month: "short" })
+            : "";
 
         return (
           <G key={index}>
@@ -941,9 +915,10 @@ function DailyLineChart({ data, colors }: { data: DailyData[]; colors: any }) {
     1
   );
 
-  const minDay = Math.min(...data.map((d) => d.day));
-  const maxDay = Math.max(...data.map((d) => d.day));
-  const dayRange = maxDay - minDay || 1;
+  // "YYYY-MM-DD" parses as UTC midnight, so days are always evenly spaced.
+  const points = data.map((d) => ({ ...d, day: Date.parse(d.date) }));
+  const minDay = points[0].day; // the query sorts by date
+  const dayRange = points[points.length - 1].day - minDay || 1;
 
   const getX = (day: number) =>
     paddingLeft + ((day - minDay) / dayRange) * chartAreaWidth;
@@ -958,10 +933,19 @@ function DailyLineChart({ data, colors }: { data: DailyData[]; colors: any }) {
       .join(" ");
   };
 
-  const incomePath = buildPath(data.map((d) => ({ day: d.day, value: d.income })));
-  const expensePath = buildPath(data.map((d) => ({ day: d.day, value: d.expense })));
+  const incomePath = buildPath(points.map((d) => ({ day: d.day, value: d.income })));
+  const expensePath = buildPath(points.map((d) => ({ day: d.day, value: d.expense })));
 
   const yLabels = [0, 0.5, 1].map((ratio) => Math.round(maxValue * ratio));
+
+  // Label dates left to right, skipping any that would run into the one before.
+  const labelSpace = 48;
+  let lastLabelX = -labelSpace;
+  const labelled = points.map((d) => {
+    const fits = getX(d.day) - lastLabelX >= labelSpace;
+    if (fits) lastLabelX = getX(d.day);
+    return fits;
+  });
 
   return (
     <Svg width={chartWidth} height={chartHeight}>
@@ -1016,7 +1000,7 @@ function DailyLineChart({ data, colors }: { data: DailyData[]; colors: any }) {
       )}
 
       {/* Data points */}
-      {data.map((d, i) => (
+      {points.map((d, i) => (
         <G key={i}>
           <Circle
             cx={getX(d.day)}
@@ -1031,15 +1015,19 @@ function DailyLineChart({ data, colors }: { data: DailyData[]; colors: any }) {
             fill={colors.expense}
           />
           {/* Day label */}
-          {(i === 0 || i === data.length - 1 || i % Math.ceil(data.length / 5) === 0) && (
+          {labelled[i] && (
             <SvgText
               x={getX(d.day)}
               y={chartHeight - 8}
               fontSize="9"
               fill={colors.textMuted}
-              textAnchor="middle"
+              textAnchor={getX(d.day) > chartWidth - 20 ? "end" : "middle"}
             >
-              {d.day}
+              {new Date(d.day).toLocaleDateString("en-IN", {
+                day: "numeric",
+                month: "short",
+                timeZone: "UTC",
+              })}
             </SvgText>
           )}
         </G>
