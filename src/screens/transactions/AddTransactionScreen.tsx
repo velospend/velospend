@@ -4,9 +4,6 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
   Alert,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
@@ -25,9 +22,9 @@ import NoteInput from "../../components/common/NoteInput";
 import { getDatabase } from "../../database/db";
 import uuid from "react-native-uuid";
 import { useRoute } from "@react-navigation/native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { useMoney } from "../../hooks/useMoney";
 import { getCurrencySymbol } from "../../utils";
+import KeyboardForm from "../../components/common/KeyboardForm";
 import ScreenHeader from "../../components/common/ScreenHeader";
 import SegmentedControl, { Segment } from "../../components/common/SegmentedControl";
 import PressableScale from "../../components/common/PressableScale";
@@ -83,9 +80,6 @@ export default function AddTransactionScreen() {
   const [previousNotes, setPreviousNotes] = useState<string[]>([]);
 
   const [loading, setLoading] = useState(false);
-
-  const isPickerOpen =
-    showAccountModal || showToAccountModal || showCategoryModal || showPlannerModal;
 
   // ─── Active theme color based on type ─────────────────────────────────────
   const activeColor = COLORS[TRANSACTION_TYPES.find((t) => t.value === type)?.colorKey ?? "expense"];
@@ -295,21 +289,6 @@ useEffect(() => {
 };
 
   return (
-    // <KeyboardAvoidingView
-    //   className="flex-1"
-    //   style={{ backgroundColor: COLORS.background }}
-    //   behavior={Platform.OS === "ios" ? "padding" : "height"}
-    //   keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
-    // >
-  //     <KeyboardAwareScrollView
-  //     style={{ flex: 1, backgroundColor: COLORS.background }}
-  // contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
-  // keyboardShouldPersistTaps="handled"
-  // enableOnAndroid={true}
-  // enableAutomaticScroll={true}
-  // extraScrollHeight={20}
-  // showsVerticalScrollIndicator={false}
-  //     >
   <View style={{ flex: 1, backgroundColor: COLORS.background }}>
 
       {/* Header */}
@@ -336,23 +315,7 @@ useEffect(() => {
         <SegmentedControl options={TRANSACTION_TYPES} value={type} onChange={handleTypeChange} />
       </ScreenHeader>
 
-      {/* <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 16, paddingBottom: 120 }}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
-      > */}
-      <KeyboardAwareScrollView
-    style={{ flex: 1 }}
-    contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
-    keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-    enableOnAndroid={true}
-    // A picker's search box is not part of this form, so don't scroll to it
-    enableAutomaticScroll={!isPickerOpen}
-    extraScrollHeight={20}
-    showsVerticalScrollIndicator={false}
-  >
+      <KeyboardForm contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         {/* Amount */}
         <View className="flex-row items-center justify-center mt-2 mb-6">
           <Text className="text-3xl font-bold" style={{ color: activeColor }}>
@@ -659,6 +622,7 @@ useEffect(() => {
                 color: COLORS.textPrimary,
                 textAlignVertical: "top",
                 minHeight: 80,
+                maxHeight: 140, // then scrolls inside, so the cursor stays in view
               }}
             />
           </View>
@@ -678,8 +642,7 @@ useEffect(() => {
   {loading ? "Saving..." : isEditing ? "Update Transaction" : "Save Transaction"}
 </Text>
         </PressableScale>
-      </KeyboardAwareScrollView>
-      {/* </ScrollView> */}
+      </KeyboardForm>
 
       {/* Modals */}
       <ModalSelector
@@ -718,8 +681,6 @@ useEffect(() => {
         onClose={() => setShowPlannerModal(false)}
       />
       </View>
-      // </KeyboardAwareScrollView>
-    // </KeyboardAvoidingView>
   );
 }
 
