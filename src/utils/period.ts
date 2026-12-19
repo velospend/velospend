@@ -20,6 +20,12 @@ export const startOfDay = (date: Date): Date =>
 export const endOfDay = (date: Date): Date =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999);
 
+/** Days before this one, six months back, are old enough to archive. */
+export const getArchiveCutoff = (now: Date): Date => {
+  const lastDay = new Date(now.getFullYear(), now.getMonth() - 5, 0).getDate();
+  return new Date(now.getFullYear(), now.getMonth() - 6, Math.min(now.getDate(), lastDay));
+};
+
 /** The month that begins on `startDay` of the given calendar month. */
 const periodFrom = (year: number, month: number, startDay: number): Period => ({
   start: new Date(year, month, startDay),

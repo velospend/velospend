@@ -80,3 +80,9 @@ test("a planner covers its first day through its last", () => {
   assert.equal(on(2027, 1, 9, 23, 30), true);
   assert.equal(on(2027, 1, 10, 0, 5), false);
 });
+
+test("archiving keeps whole days and handles short months", async () => {
+  const { getArchiveCutoff } = await import("../src/utils/period.ts");
+  assert.deepEqual(getArchiveCutoff(new Date(2026, 11, 20, 15, 30)), new Date(2026, 5, 20));
+  assert.deepEqual(getArchiveCutoff(new Date(2026, 7, 31, 9)), new Date(2026, 1, 28));
+});

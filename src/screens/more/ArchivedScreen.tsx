@@ -198,7 +198,7 @@ export default function ArchivedScreen() {
               {selecting
                 ? `Restore ${selectedIds.size}`
                 : isSearching
-                ? `Restore these ${transactions.length}`
+                ? `Restore ${transactions.length}`
                 : `Restore all (${transactions.length})`}
             </Text>
           </PressableScale>

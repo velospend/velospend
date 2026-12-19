@@ -13,7 +13,7 @@ import { COLORS, SHADOWS, DEFAULT_CURRENCY } from "../../constants";
 import { useThemeStore } from "../../store/useThemeStore";
 import { getTransactionById, updateTransaction, getPreviousNotes, createTransaction, getLastAccountId, getTopCategoryIds } from "../../database/queries/transactions";
 import { getCategoriesByUser } from "../../database/queries/categories";
-import { getAccountsByUser } from "../../database/queries/accounts";
+import { getAccountById, getAccountsByUser } from "../../database/queries/accounts";
 import { getPlannersByUser, getPlannerIdsForCategory } from "../../database/queries/planners";
 import { useUserStore } from "../../store/useUserStore";
 import { TransactionType, Account, Category, Planner } from "../../types";
@@ -165,14 +165,13 @@ useEffect(() => {
   setNote(txn.note || "");
   setDescription(txn.description || "");
 
-  // set account
-  const allAccounts = getAccountsByUser(user.id);
-  const acc = allAccounts.find((a) => a.id === txn.accountId);
+  // set account, even a deleted one, so that editing does not move the money
+  const acc = getAccountById(txn.accountId);
   if (acc) setSelectedAccount(acc);
 
   // set to account for transfer
   if (txn.toAccountId) {
-    const toAcc = allAccounts.find((a) => a.id === txn.toAccountId);
+    const toAcc = getAccountById(txn.toAccountId);
     if (toAcc) setSelectedToAccount(toAcc);
   }
 

@@ -109,13 +109,6 @@ export const deleteTransaction = (id: string): void => {
   });
 };
 
-/** Transactions before this moment are old enough to archive. */
-export const getArchiveCutoff = (): Date => {
-  const sixMonthsAgo = new Date();
-  sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
-  return sixMonthsAgo;
-};
-
 /** How many transactions archiving would hide. */
 export const countTransactionsBefore = (userId: string, date: Date): number =>
   getDatabase().getFirstSync<{ count: number }>(

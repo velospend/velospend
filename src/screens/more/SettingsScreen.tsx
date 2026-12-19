@@ -15,7 +15,6 @@ import {
   archiveOldTransactions,
   countArchivedTransactions,
   countTransactionsBefore,
-  getArchiveCutoff,
 } from "../../database/queries/transactions";
 import { getDatabase } from "../../database/db";
 import { useUserStore } from "../../store/useUserStore";
@@ -23,6 +22,7 @@ import { useMonthStartStore } from "../../store/useMonthStartStore";
 import { useThemeStore } from "../../store/useThemeStore";
 import ScreenHeader from "../../components/common/ScreenHeader";
 import PressableScale from "../../components/common/PressableScale";
+import { getArchiveCutoff } from "../../utils/period";
 
 const SETTINGS_KEY = "velospend_settings";
 
@@ -90,7 +90,7 @@ export default function SettingsScreen() {
 
   const handleArchiveTransactions = () => {
     if (!user) return;
-    const cutoff = getArchiveCutoff();
+    const cutoff = getArchiveCutoff(new Date());
     const count = countTransactionsBefore(user.id, cutoff);
     if (count === 0) {
       Alert.alert("Nothing to Archive", "You have no transactions older than 6 months.");
