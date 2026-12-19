@@ -10,28 +10,30 @@ export const createTransaction = (
   const id = uuid.v4() as string;
   const createdAt = new Date().toISOString();
 
-  db.runSync(
-    `INSERT INTO transactions
-     (id, user_id, type, account_id, to_account_id, category_id, planner_id,
-      amount, date_time, note, description, is_archived, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
-    [
-      id, data.userId, data.type, data.accountId,
-      data.toAccountId ?? null, data.categoryId || null,
-      data.plannerId ?? null, data.amount, data.dateTime,
-      data.note ?? null, data.description ?? null, createdAt,
-    ]
-  );
+  db.withTransactionSync(() => {
+    db.runSync(
+      `INSERT INTO transactions
+       (id, user_id, type, account_id, to_account_id, category_id, planner_id,
+        amount, date_time, note, description, is_archived, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
+      [
+        id, data.userId, data.type, data.accountId,
+        data.toAccountId ?? null, data.categoryId || null,
+        data.plannerId ?? null, data.amount, data.dateTime,
+        data.note ?? null, data.description ?? null, createdAt,
+      ]
+    );
 
-  // update account balance automatically
-  if (data.type === "expense" || data.type === "investment") {
-    updateAccountBalance(data.accountId, data.amount, "subtract");
-  } else if (data.type === "income") {
-    updateAccountBalance(data.accountId, data.amount, "add");
-  } else if (data.type === "self_transfer" && data.toAccountId) {
-    updateAccountBalance(data.accountId, data.amount, "subtract");
-    updateAccountBalance(data.toAccountId, data.amount, "add");
-  }
+    // update account balance automatically
+    if (data.type === "expense" || data.type === "investment") {
+      updateAccountBalance(data.accountId, data.amount, "subtract");
+    } else if (data.type === "income") {
+      updateAccountBalance(data.accountId, data.amount, "add");
+    } else if (data.type === "self_transfer" && data.toAccountId) {
+      updateAccountBalance(data.accountId, data.amount, "subtract");
+      updateAccountBalance(data.toAccountId, data.amount, "add");
+    }
+  });
 
   return { ...data, id, createdAt };
 };
@@ -82,26 +84,28 @@ export const getTransactionsByPlanner = (
 export const deleteTransaction = (id: string): void => {
   const db = getDatabase();
 
-  // get transaction before deleting to reverse balance
-  const txn = db.getFirstSync<any>(
-    `SELECT * FROM transactions WHERE id = ?`, [id]
-  );
+  db.withTransactionSync(() => {
+    // get transaction before deleting to reverse balance
+    const txn = db.getFirstSync<any>(
+      `SELECT * FROM transactions WHERE id = ?`, [id]
+    );
 
-  if (txn) {
-    // reverse the balance effect
-    if (txn.type === "expense" || txn.type === "investment") {
-      updateAccountBalance(txn.account_id, txn.amount, "add");
-    } else if (txn.type === "income") {
-      updateAccountBalance(txn.account_id, txn.amount, "subtract");
-    } else if (txn.type === "self_transfer") {
-      updateAccountBalance(txn.account_id, txn.amount, "add");
-      if (txn.to_account_id) {
-        updateAccountBalance(txn.to_account_id, txn.amount, "subtract");
+    if (txn) {
+      // reverse the balance effect
+      if (txn.type === "expense" || txn.type === "investment") {
+        updateAccountBalance(txn.account_id, txn.amount, "add");
+      } else if (txn.type === "income") {
+        updateAccountBalance(txn.account_id, txn.amount, "subtract");
+      } else if (txn.type === "self_transfer") {
+        updateAccountBalance(txn.account_id, txn.amount, "add");
+        if (txn.to_account_id) {
+          updateAccountBalance(txn.to_account_id, txn.amount, "subtract");
+        }
       }
     }
-  }
 
-  db.runSync(`DELETE FROM transactions WHERE id = ?`, [id]);
+    db.runSync(`DELETE FROM transactions WHERE id = ?`, [id]);
+  });
 };
 
 export const archiveOldTransactions = (userId: string): void => {
@@ -200,57 +204,59 @@ export const updateTransaction = (
 ): void => {
   const db = getDatabase();
 
-  // get old transaction to reverse its balance effect first
-  const old = db.getFirstSync<any>(
-    `SELECT * FROM transactions WHERE id = ?`, [id]
-  );
+  db.withTransactionSync(() => {
+    // get old transaction to reverse its balance effect first
+    const old = db.getFirstSync<any>(
+      `SELECT * FROM transactions WHERE id = ?`, [id]
+    );
 
-  if (old) {
-    // reverse old balance effect
-    if (old.type === "expense" || old.type === "investment") {
-      updateAccountBalance(old.account_id, old.amount, "add");
-    } else if (old.type === "income") {
-      updateAccountBalance(old.account_id, old.amount, "subtract");
-    } else if (old.type === "self_transfer") {
-      updateAccountBalance(old.account_id, old.amount, "add");
-      if (old.to_account_id) {
-        updateAccountBalance(old.to_account_id, old.amount, "subtract");
+    if (old) {
+      // reverse old balance effect
+      if (old.type === "expense" || old.type === "investment") {
+        updateAccountBalance(old.account_id, old.amount, "add");
+      } else if (old.type === "income") {
+        updateAccountBalance(old.account_id, old.amount, "subtract");
+      } else if (old.type === "self_transfer") {
+        updateAccountBalance(old.account_id, old.amount, "add");
+        if (old.to_account_id) {
+          updateAccountBalance(old.to_account_id, old.amount, "subtract");
+        }
       }
     }
-  }
 
-  // update transaction in DB
-  db.runSync(
-    `UPDATE transactions SET
-      type = ?, account_id = ?, to_account_id = ?, category_id = ?,
-      planner_id = ?, amount = ?, date_time = ?, note = ?,
-      description = ?
-     WHERE id = ?`,
-    [
-      data.type ?? "expense",
-      data.accountId ?? "",
-      data.toAccountId ?? null,
-      data.categoryId ?? "",
-      data.plannerId ?? null,
-      data.amount ?? 0,
-      data.dateTime ?? new Date().toISOString(),
-      data.note ?? null,
-      data.description ?? null,
-      id,
-    ]
-  );
+    // update transaction in DB
+    db.runSync(
+      `UPDATE transactions SET
+        type = ?, account_id = ?, to_account_id = ?, category_id = ?,
+        planner_id = ?, amount = ?, date_time = ?, note = ?,
+        description = ?
+       WHERE id = ?`,
+      [
+        data.type ?? "expense",
+        data.accountId ?? "",
+        data.toAccountId ?? null,
+        data.categoryId || null,
+        data.plannerId ?? null,
+        data.amount ?? 0,
+        data.dateTime ?? new Date().toISOString(),
+        data.note ?? null,
+        data.description ?? null,
+        id,
+      ]
+    );
 
-  // apply new balance effect
-  if (data.type === "expense" || data.type === "investment") {
-    updateAccountBalance(data.accountId!, data.amount!, "subtract");
-  } else if (data.type === "income") {
-    updateAccountBalance(data.accountId!, data.amount!, "add");
-  } else if (data.type === "self_transfer") {
-    updateAccountBalance(data.accountId!, data.amount!, "subtract");
-    if (data.toAccountId) {
-      updateAccountBalance(data.toAccountId, data.amount!, "add");
+    // apply new balance effect
+    if (data.type === "expense" || data.type === "investment") {
+      updateAccountBalance(data.accountId!, data.amount!, "subtract");
+    } else if (data.type === "income") {
+      updateAccountBalance(data.accountId!, data.amount!, "add");
+    } else if (data.type === "self_transfer") {
+      updateAccountBalance(data.accountId!, data.amount!, "subtract");
+      if (data.toAccountId) {
+        updateAccountBalance(data.toAccountId, data.amount!, "add");
+      }
     }
-  }
+  });
 };
 
 export const getFilteredTransactionsWithMeta = (

@@ -68,21 +68,23 @@ export const createInvestmentTransaction = (
   const id = uuid.v4() as string;
   const createdAt = new Date().toISOString();
 
-  db.runSync(
-    `INSERT INTO investment_transactions
-     (id, investment_id, amount, date_time, account_name, note, description, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    [
-      id, data.investmentId, data.amount, data.dateTime,
-      data.accountName, data.note ?? null, data.description ?? null, createdAt,
-    ]
-  );
+  db.withTransactionSync(() => {
+    db.runSync(
+      `INSERT INTO investment_transactions
+       (id, investment_id, amount, date_time, account_name, note, description, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id, data.investmentId, data.amount, data.dateTime,
+        data.accountName, data.note ?? null, data.description ?? null, createdAt,
+      ]
+    );
 
-  // update total invested on parent investment
-  db.runSync(
-    `UPDATE investments SET total_invested = total_invested + ? WHERE id = ?`,
-    [data.amount, data.investmentId]
-  );
+    // update total invested on parent investment
+    db.runSync(
+      `UPDATE investments SET total_invested = total_invested + ? WHERE id = ?`,
+      [data.amount, data.investmentId]
+    );
+  });
 
   return { ...data, id, createdAt };
 };
@@ -149,9 +151,11 @@ export const updateInvestment = (
 
 export const deleteInvestmentTransaction = (id: string, investmentId: string, amount: number): void => {
   const db = getDatabase();
-  db.runSync(`DELETE FROM investment_transactions WHERE id = ?`, [id]);
-  db.runSync(
-    `UPDATE investments SET total_invested = total_invested - ? WHERE id = ?`,
-    [amount, investmentId]
-  );
+  db.withTransactionSync(() => {
+    db.runSync(`DELETE FROM investment_transactions WHERE id = ?`, [id]);
+    db.runSync(
+      `UPDATE investments SET total_invested = total_invested - ? WHERE id = ?`,
+      [amount, investmentId]
+    );
+  });
 };
