@@ -1,0 +1,48 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+VeloSpend is an offline, single-user personal finance app (Expo SDK 55, React Native, TypeScript). All data lives on the device; there is no backend or auth.
+
+## Commands
+
+```bash
+npm start                # Expo dev server (also: npm run ios / npm run android)
+npx tsc --noEmit         # type check (the only automated check)
+npx expo install <pkg>   # add dependencies at SDK-compatible versions
+
+eas build --profile preview --platform android   # internal APK (profiles: development, preview, production)
+```
+
+There is no test runner or linter configured.
+
+`runtimeVersion` follows the app version (`app.json`), so EAS updates only reach builds with the same `version`.
+
+## Architecture
+
+**Startup** (`App.tsx`): `createTables()` → `seedGuestUser()` → load theme → render navigation. The first launch seeds a "Guest" user with default categories, Bank and Cash accounts, and a starter planner. Every table is scoped by `user_id`, but there is only ever one user, read via `getFirstUser()` / `useUserStore`.
+
+**Data layer** (`src/database/`): synchronous expo-sqlite (`getAllSync`, `runSync`) through the `getDatabase()` singleton. Query modules in `queries/` map snake_case rows to the camelCase types in `src/types`. A few screens also run SQL directly (e.g. `AddTransactionScreen`, `AddAccountScreen`, `AddCategoryScreen`, `SettingsScreen`), so check those when changing the schema.
+
+- **No migrations.** Tables use `CREATE TABLE IF NOT EXISTS`, so editing a column in `schema.ts` does nothing on existing installs. Add an explicit migration.
+- **Stored totals are maintained by hand.** `accounts.current_balance` is adjusted by create/update/deleteTransaction, and `investments.total_invested` by create/deleteInvestmentTransaction. Any new write path must apply and reverse these effects. Planner usage, by contrast, is computed by summing transactions.
+- **`update*` functions take a `Partial` but overwrite every column they set**, using defaults for missing fields. Pass the full set of values.
+- **Foreign keys are enforced.** Optional references such as a transfer's `category_id` must be `null`, not `""`.
+- Deleting an account is a soft delete (`is_active = 0`). Archived transactions (`is_archived = 1`) are excluded from lists, reports and planner totals, but still count towards balances.
+- An `investment` transaction (debits an account) and an `investment_transactions` row (tracks a holding) are separate and not linked.
+
+**State**: Zustand stores hold only shared state (user and accounts, recent transactions, theme, hide-balance). Most screens query SQLite into local state inside `useFocusEffect`, which is how they refresh after navigating back. After changing balances, call `loadAccounts()` from `useUserStore`.
+
+Settings are stored in AsyncStorage under `velospend_settings` (theme and currency share this one JSON object, so merge rather than replace).
+
+**Navigation** (`src/navigation/index.tsx`): four tabs (Home, Planners, Reports, Calculators), each with its own stack; param lists are in `src/types`. `MoreStackNavigator` is defined but not mounted: the More screens are reached through `HomeStack`, so register new ones there. Add and Edit routes share one component, which switches to edit mode when an id param is present.
+
+## UI conventions
+
+- Styling is NativeWind **v2** (Babel plugin) `className` for layout, with inline `style` for theme colors.
+- For dark mode, components shadow the static import: `const { colors: COLORS } = useThemeStore();`. The imported `COLORS` from `src/constants` is light-only, so anything using it at module level will not follow the theme. New colors go in both `COLORS` and `DARK_COLORS`.
+- Amounts are displayed with a hardcoded `₹` and `toLocaleString("en-IN")`; the currency setting is saved but does not affect display.
+
+## Unfinished pieces
+
+`RecurringRemindersScreen` is a placeholder and the `recurring_rules` table has no queries. `useAccountStore.ts` and `src/utils/index.ts` are empty files.
