@@ -20,6 +20,9 @@ import { getAccountsByUser } from "../../database/queries/accounts";
 import { useUserStore } from "../../store/useUserStore";
 import { Transaction, HomeStackParamList, TransactionWithMeta } from "../../types";
 import { useMoney } from "../../hooks/useMoney";
+import { useMonthStartStore } from "../../store/useMonthStartStore";
+import { endOfDay, formatPeriod, getPeriod, shiftPeriod, startOfDay } from "../../utils/period";
+import MonthSwitcher from "../../components/common/MonthSwitcher";
 import ScreenHeader from "../../components/common/ScreenHeader";
 import BottomSheet from "../../components/common/BottomSheet";
 import PressableScale from "../../components/common/PressableScale";
@@ -57,6 +60,19 @@ export default function TransactionsScreen() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
 
+  const { startDay } = useMonthStartStore();
+  const [monthOffset, setMonthOffset] = useState(0); // 0 is the current month, -1 the one before
+  const [showAll, setShowAll] = useState(false);
+  // From today's date each time, so it stays right past midnight.
+  const month = shiftPeriod(getPeriod(new Date(), startDay), monthOffset, startDay);
+  const monthName = formatPeriod(month, startDay);
+  const monthStart = month.start.toISOString();
+  const monthEnd = month.end.toISOString();
+
+  // A search or a chosen date range replaces the month.
+  const hasDateFilter = !!startDate || !!endDate;
+  const usesMonth = !searchQuery.trim() && !hasDateFilter;
+
   const loadTransactions = useCallback(() => {
   if (!user) return;
 
@@ -70,11 +86,17 @@ export default function TransactionsScreen() {
     type: selectedType || undefined,
     accountId: selectedAccountId || undefined,
     categoryId: selectedCategoryId || undefined,
-    startDate: startDate?.toISOString(),
-    endDate: endDate?.toISOString(),
+    ...(hasDateFilter
+      ? {
+          startDate: startDate ? startOfDay(startDate).toISOString() : undefined,
+          endDate: endDate ? endOfDay(endDate).toISOString() : undefined,
+        }
+      : showAll
+      ? {}
+      : { startDate: monthStart, endDate: monthEnd }),
   });
   setTransactions(results);
-}, [user, selectedType, selectedAccountId, selectedCategoryId, startDate, endDate, searchQuery]);
+}, [user, selectedType, selectedAccountId, selectedCategoryId, startDate, endDate, searchQuery, showAll, monthStart, monthEnd]);
 
   useFocusEffect(
     useCallback(() => {
@@ -195,6 +217,17 @@ const onRefresh = useCallback(() => {
           </PressableScale>
         </View>
 
+        {usesMonth && (
+          <MonthSwitcher
+            label={monthName}
+            canGoNext={monthOffset < 0}
+            isAll={showAll}
+            onPrevious={() => setMonthOffset(monthOffset - 1)}
+            onNext={() => setMonthOffset(Math.min(monthOffset + 1, 0))}
+            onToggleAll={() => setShowAll(!showAll)}
+          />
+        )}
+
         {/* Summary Row */}
         <View className="flex-row mt-4">
           <SummaryChip
@@ -305,7 +338,11 @@ const onRefresh = useCallback(() => {
 
       {/* Grouped Transaction List */}
       {grouped.length === 0 ? (
-        <EmptyTransactions colors={COLORS} />
+        <EmptyTransactions
+          colors={COLORS}
+          monthName={usesMonth && !showAll ? monthName : undefined}
+          onShowAll={() => setShowAll(true)}
+        />
       ) : (
         <FlatList
           data={grouped}
@@ -683,16 +720,37 @@ function FilterChip({ label, isSelected, onPress, colors }: { label: string; isS
 
 // ─── Empty State ──────────────────────────────────────────────────────────────
 
-function EmptyTransactions({ colors }: { colors: any }) {
+function EmptyTransactions({
+  colors,
+  monthName,
+  onShowAll,
+}: {
+  colors: any;
+  /** Set when only this month is being shown. */
+  monthName?: string;
+  onShowAll: () => void;
+}) {
   return (
-    <View className="flex-1 items-center justify-center py-20">
+    <View className="flex-1 items-center justify-center py-20 px-5">
       <MaterialCommunityIcons name="receipt" size={56} color={colors.gray300} />
-      <Text className="text-base font-semibold mt-4" style={{ color: colors.textSecondary }}>
-        No transactions found
+      <Text className="text-base font-semibold text-center mt-4" style={{ color: colors.textSecondary }}>
+        {monthName ? `No transactions in ${monthName}` : "No transactions found"}
       </Text>
-      <Text className="text-sm text-center mt-1" style={{ color: colors.textMuted }}>
-        Try adjusting your filters or add a new transaction
-      </Text>
+      {monthName ? (
+        <PressableScale
+          onPress={onShowAll}
+          className="rounded-xl px-5 py-3 mt-3"
+          style={{ backgroundColor: colors.gray200 }}
+        >
+          <Text className="text-sm font-bold" style={{ color: colors.link }}>
+            Show all
+          </Text>
+        </PressableScale>
+      ) : (
+        <Text className="text-sm text-center mt-1" style={{ color: colors.textMuted }}>
+          Try adjusting your filters or add a new transaction
+        </Text>
+      )}
     </View>
   );
 }
