@@ -8,13 +8,15 @@ VeloSpend is an offline, single-user personal finance app (Expo SDK 55, React Na
 
 ```bash
 npm start                # Expo dev server (also: npm run ios / npm run android)
-npx tsc --noEmit         # type check (the only automated check)
+npx tsc --noEmit         # type check
+npm test                 # unit tests (Node 24+, which runs the .ts files directly)
+node --test --test-name-pattern="names" tests/*.test.mjs   # one test
 npx expo install <pkg>   # add dependencies at SDK-compatible versions
 
 eas build --profile preview --platform android   # internal APK (profiles: development, preview, production)
 ```
 
-There is no test runner or linter configured.
+There is no linter. The tests cover only the date rules in `src/utils/period.ts`, which must stay free of imports so Node can load it. Check screens by hand on iOS and Android.
 
 `runtimeVersion` follows the app version (`app.json`), so EAS updates only reach builds with the same `version`.
 
@@ -33,7 +35,9 @@ There is no test runner or linter configured.
 
 **State**: Zustand stores hold only shared state (user and accounts, recent transactions, theme, hide-balance). Most screens query SQLite into local state inside `useFocusEffect`, which is how they refresh after navigating back. After changing balances, call `loadAccounts()` from `useUserStore`.
 
-Settings are stored in AsyncStorage under `velospend_settings` (theme and currency share this one JSON object, so merge rather than replace).
+Settings are stored in AsyncStorage under `velospend_settings` (theme, currency and month start share this one JSON object, so merge rather than replace).
+
+**Months**: the user's month can start on any day from 1 to 28 (`monthStartDay` in the settings, read through `useMonthStartStore`). Transactions, Reports and new planners all follow it, so use the helpers in `src/utils/period.ts` instead of calendar-month arithmetic. `date_time` is stored in UTC: group by day in SQL with `date(date_time, 'localtime')`. A planner counts as active through the end of its last day (`isExpiredOn`).
 
 **Navigation** (`src/navigation/index.tsx`): four tabs (Home, Planners, Reports, Calculators), each with its own stack; param lists are in `src/types`. `MoreStackNavigator` is defined but not mounted: the More screens are reached through `HomeStack`, so register new ones there. Add and Edit routes share one component, which switches to edit mode when an id param is present.
 
@@ -43,7 +47,7 @@ Settings are stored in AsyncStorage under `velospend_settings` (theme and curren
 - For dark mode, components shadow the static import: `const { colors: COLORS } = useThemeStore();`. The imported `COLORS` from `src/constants` is light-only, so anything using it at module level will not follow the theme. New colors go in both `COLORS` and `DARK_COLORS`.
 - Text that must stay readable uses the semantic tokens as they are: the light and dark values were picked for at least 4.5:1 contrast. Use `link` for tappable text and `primary` for filled buttons with white text.
 - Amounts go through `useMoney()` (respects hide-balance) or `formatMoney` from `src/utils` (calculators). Pass the account's `currency` where there is one, and never add up different currencies: use `sumBalancesByCurrency`. The default-currency setting is saved but does not affect display.
-- Shared components in `src/components/common`: `ScreenHeader` (safe area and status bar), `BottomSheet` (all sheets), `PressableScale` (buttons and cards), `SegmentedControl`. A sheet opened from another sheet must be rendered inside it, or iOS will not show it.
+- Shared components in `src/components/common`: `ScreenHeader` (safe area and status bar), `BottomSheet` (all sheets), `PressableScale` (buttons and cards), `SegmentedControl`, `KeyboardForm` (scrolling forms: keeps the focused field above the keyboard), `ModalSelector` (pickers; `collapsed` puts extra options behind a "Show …" row). A sheet opened from another sheet must be rendered inside it, or iOS will not show it.
 - Touchables need `accessibilityRole`, and icon-only ones an `accessibilityLabel`.
 - NativeWind v2 fakes `gap-*` with negative margins, which shifts any element that has a background. Use inline `style={{ gap: 8 }}` there.
 
