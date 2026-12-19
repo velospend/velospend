@@ -12,7 +12,7 @@ import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { COLORS, SHADOWS } from "../../constants";
+import { DEFAULT_CURRENCY, COLORS, SHADOWS } from "../../constants";
 import { useThemeStore } from "../../store/useThemeStore";
 import { getFilteredTransactions, getFilteredTransactionsWithMeta, searchTransactions } from "../../database/queries/transactions";
 import { getCategoriesByUser } from "../../database/queries/categories";
@@ -24,6 +24,7 @@ import { useMonthStartStore } from "../../store/useMonthStartStore";
 import { endOfDay, formatPeriod, getPeriod, shiftPeriod, startOfDay } from "../../utils/period";
 import TransactionRow from "../../components/common/TransactionRow";
 import { groupByDate } from "../../utils/groupByDate";
+import { totalsByCurrency } from "../../utils/totals";
 import MonthSwitcher from "../../components/common/MonthSwitcher";
 import ScreenHeader from "../../components/common/ScreenHeader";
 import BottomSheet from "../../components/common/BottomSheet";
@@ -110,16 +111,13 @@ export default function TransactionsScreen() {
 
   // ─── Summary ──────────────────────────────────────────────────────────────
 
-  const summary = useMemo(() => {
-    return transactions.reduce(
-      (acc, txn) => {
-        if (txn.type === "income") acc.income += txn.amount;
-        else if (txn.type === "expense") acc.expense += txn.amount;
-        else if (txn.type === "investment") acc.investment += txn.amount;
-        return acc;
-      },
-      { income: 0, expense: 0, investment: 0 }
+  const totals = useMemo(() => {
+    const byCurrency = totalsByCurrency(
+      transactions.map((t) => ({ ...t, currency: t.accountCurrency ?? DEFAULT_CURRENCY }))
     );
+    return byCurrency.length > 0
+      ? byCurrency
+      : [{ currency: DEFAULT_CURRENCY, income: 0, expense: 0, investment: 0 }];
   }, [transactions]);
 
   const activeFiltersCount = [
@@ -199,20 +197,20 @@ const onRefresh = useCallback(() => {
         )}
 
         {/* Summary Row */}
-        <View className="flex-row mt-4">
+        <View className="flex-row mt-4" style={{ gap: 8 }}>
           <SummaryChip
             label="Income"
-            amount={summary.income}
+            amounts={totals.map((t) => ({ currency: t.currency, amount: t.income }))}
             colors={COLORS}
           />
           <SummaryChip
             label="Expense"
-            amount={summary.expense}
+            amounts={totals.map((t) => ({ currency: t.currency, amount: t.expense }))}
             colors={COLORS}
           />
           <SummaryChip
             label="Invest"
-            amount={summary.investment}
+            amounts={totals.map((t) => ({ currency: t.currency, amount: t.investment }))}
             colors={COLORS}
           />
         </View>
@@ -410,21 +408,34 @@ const onRefresh = useCallback(() => {
 
 // ─── Summary Chip ─────────────────────────────────────────────────────────────
 
-function SummaryChip({ label, amount, colors }: { label: string; amount: number; colors: any }) {
+function SummaryChip({
+  label,
+  amounts,
+  colors,
+}: {
+  label: string;
+  amounts: { currency: string; amount: number }[];
+  colors: any;
+}) {
   const money = useMoney();
   return (
     <View
-      className="rounded-xl px-3 py-2"
-      style={{
-        backgroundColor: colors.surface,
-        marginRight: 8,
-        minWidth: 110,
-      }}
+      className="flex-1 rounded-xl px-3 py-2"
+      style={{ backgroundColor: colors.surface }}
     >
       <Text className="text-xs" style={{ color: colors.textSecondary }}>{label}</Text>
-      <Text style={{ color: colors.textPrimary, fontVariant: ["tabular-nums"] }} className="text-sm font-bold">
-        {money(amount)}
-      </Text>
+      {amounts.map(({ currency, amount }) => (
+        <Text
+          key={currency}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+          style={{ color: colors.textPrimary, fontVariant: ["tabular-nums"] }}
+          className="text-sm font-bold"
+        >
+          {money(amount, { currency })}
+        </Text>
+      ))}
     </View>
   );
 }
