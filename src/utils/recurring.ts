@@ -101,3 +101,16 @@ export const settleOnAdd = (schedule: Schedule, now: Date): string | null => {
 /** Dates missed while an item was paused are not due. */
 export const settleOnResume = (schedule: Schedule, now: Date): string | null =>
   getDueDate(schedule, now) ?? schedule.settledUntil;
+
+/** "5 Jan", with the year if it isn't this one. */
+export const formatDateKey = (dateKey: string, now: Date = new Date()): string => {
+  const date = toMoment(dateKey, "00:00");
+  return date.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: date.getFullYear() === now.getFullYear() ? undefined : "numeric",
+  });
+};
+
+export const formatTime = (time: string): string =>
+  toMoment("2000-01-01", time).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });

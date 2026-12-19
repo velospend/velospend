@@ -30,7 +30,8 @@ import AddCategoryScreen from "../screens/more/AddCategoryScreen";
 import InvestmentsScreen from "../screens/more/InvestmentsScreen";
 import InvestmentDetailScreen from "../screens/more/InvestmentDetailScreen";
 import AddInvestmentScreen from "../screens/more/AddInvestmentScreen";
-import RecurringRemindersScreen from "../screens/more/RecurringRemindersScreen";
+import RecurringScreen from "../screens/more/RecurringScreen";
+import AddRecurringScreen from "../screens/more/AddRecurringScreen";
 import SettingsScreen from "../screens/more/SettingsScreen";
 import PlannerTransactionsScreen from "../screens/planners/PlannerTransactionsScreen";
 
@@ -78,6 +79,9 @@ function HomeStackNavigator() {
       <HomeStack.Screen name="EditInvestmentScreen" component={AddInvestmentScreen} />
       <HomeStack.Screen name="ProfileScreen" component={ProfileScreen} />
       <HomeStack.Screen name="SettingsScreen" component={SettingsScreen} />
+      <HomeStack.Screen name="RecurringScreen" component={RecurringScreen} />
+      <HomeStack.Screen name="AddRecurringScreen" component={AddRecurringScreen} />
+      <HomeStack.Screen name="EditRecurringScreen" component={AddRecurringScreen} />
       <HomeStack.Screen name="ArchivedScreen" component={ArchivedScreen} />
       <HomeStack.Screen name="MonthStartScreen" component={MonthStartScreen} />
       <HomeStack.Screen name="CurrencyScreen" component={CurrencyScreen} />
@@ -113,7 +117,6 @@ function MoreStackNavigator() {
       <MoreStack.Screen name="AddInvestmentScreen" component={AddInvestmentScreen} />
       <MoreStack.Screen name="EditInvestmentScreen" component={AddInvestmentScreen} />
       <MoreStack.Screen name="AddInvestmentTransactionScreen" component={InvestmentDetailScreen} />
-      <MoreStack.Screen name="RecurringRemindersScreen" component={RecurringRemindersScreen} />
       <MoreStack.Screen name="SettingsScreen" component={SettingsScreen} />
     </MoreStack.Navigator>
   );

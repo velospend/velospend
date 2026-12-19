@@ -19,9 +19,13 @@ import { Account, Transaction, TransactionWithMeta } from "../../types";
 import { HomeStackParamList } from "../../types";
 import { usePrivacyStore } from "../../store/usePrivacyStore";
 import { useMoney } from "../../hooks/useMoney";
+import { useRecurring } from "../../hooks/useRecurring";
+import DueCard from "../../components/common/DueCard";
 import { sumBalancesByCurrency } from "../../utils";
 import ScreenHeader from "../../components/common/ScreenHeader";
 import PressableScale from "../../components/common/PressableScale";
+
+const MAX_DUE = 3;
 
 type HomeNavProp = StackNavigationProp<HomeStackParamList, "HomeScreen">;
 
@@ -32,6 +36,7 @@ export default function HomeScreen() {
   const navigation = useNavigation<HomeNavProp>();
   const { user, accounts, loadUser, loadAccounts } = useUserStore();
   const { recentTransactions, loadRecentTransactions } = useTransactionStore();
+  const { due, add, editFirst, skip } = useRecurring();
 
   useFocusEffect(
   useCallback(() => {
@@ -129,6 +134,34 @@ const { isHidden, toggle } = usePrivacyStore();
             </Text>
           ))}
         </View>
+
+        {due.length > 0 && (
+          <View className="mt-6 px-5">
+            <View className="flex-row items-center justify-between mb-3">
+              <Text className="text-base font-bold" style={{ color: COLORS.textPrimary }}>
+                Due
+              </Text>
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() => navigation.navigate("RecurringScreen")}
+              >
+                <Text className="text-sm font-semibold" style={{ color: COLORS.link }}>
+                  {due.length > MAX_DUE ? `See all (${due.length})` : "Recurring"}
+                </Text>
+              </TouchableOpacity>
+            </View>
+            {due.slice(0, MAX_DUE).map(({ item, dueDate }) => (
+              <DueCard
+                key={item.id}
+                item={item}
+                dueDate={dueDate}
+                onAdd={() => add(item, dueDate)}
+                onEditFirst={() => editFirst(item)}
+                onSkip={() => skip(item, dueDate)}
+              />
+            ))}
+          </View>
+        )}
 
         {/* Account Cards Carousel */}
 <View className="mt-6">

@@ -12,9 +12,10 @@ import DatePicker from "../../components/common/DatePicker";
 import { COLORS, SHADOWS, DEFAULT_CURRENCY } from "../../constants";
 import { useThemeStore } from "../../store/useThemeStore";
 import { getTransactionById, updateTransaction, getPreviousNotes, createTransaction, getLastAccountId, getTopCategoryIds } from "../../database/queries/transactions";
+import { getRecurringItemById, settleByAdding } from "../../database/queries/recurring";
 import { getCategoriesByUser } from "../../database/queries/categories";
 import { getAccountById, getAccountsByUser } from "../../database/queries/accounts";
-import { getPlannersByUser, getPlannerIdsForCategory } from "../../database/queries/planners";
+import { getPlannersByUser, getMatchingPlanners } from "../../database/queries/planners";
 import { useUserStore } from "../../store/useUserStore";
 import { TransactionType, Account, Category, Planner } from "../../types";
 import ModalSelector, { ModalOption } from "../../components/common/ModalSelector";
@@ -24,7 +25,7 @@ import uuid from "react-native-uuid";
 import { useRoute } from "@react-navigation/native";
 import { useMoney } from "../../hooks/useMoney";
 import { getCurrencySymbol } from "../../utils";
-import { formatRange, isActiveOn, isExpiredOn } from "../../utils/period";
+import { formatRange, isExpiredOn } from "../../utils/period";
 import KeyboardForm from "../../components/common/KeyboardForm";
 import ScreenHeader from "../../components/common/ScreenHeader";
 import SegmentedControl, { Segment } from "../../components/common/SegmentedControl";
@@ -48,6 +49,7 @@ export default function AddTransactionScreen() {
   const { colors: COLORS } = useThemeStore();
   const transactionId = (route.params as any)?.transactionId;
   const isEditing = !!transactionId;
+  const recurringId = (route.params as any)?.recurringId;
   const { user, loadAccounts } = useUserStore();
 
   // ─── Type ──────────────────────────────────────────────────────────────────
@@ -139,18 +141,33 @@ export default function AddTransactionScreen() {
   // choose the planner that budgets for this category on this date, if there is just one
   useEffect(() => {
     if (!user || isEditing) return;
-    // Planners have no currency of their own: they count in the default one.
-    const sameCurrency = !selectedAccount || selectedAccount.currency === DEFAULT_CURRENCY;
-    const ids =
-      selectedCategory && sameCurrency
-        ? getPlannerIdsForCategory(user.id, selectedCategory.id)
-        : [];
-    const matches = planners.filter(
-      (p) => ids.includes(p.id) && p.type === type && isActiveOn(p.startDate, p.endDate, dateTime)
-    );
+    const matches = selectedCategory
+      ? getMatchingPlanners(
+          user.id,
+          type,
+          selectedCategory.id,
+          selectedAccount?.currency ?? DEFAULT_CURRENCY,
+          dateTime
+        )
+      : [];
     setMatchingPlanners(matches);
     if (!plannerChosen) setSelectedPlanner(matches.length === 1 ? matches[0] : null);
   }, [user, isEditing, planners, type, selectedCategory, selectedAccount, dateTime, plannerChosen]);
+
+  // pre-fill from a recurring item; saving settles its date
+  useEffect(() => {
+    const item = recurringId && user ? getRecurringItemById(recurringId) : null;
+    if (!item) return;
+    setType(item.type);
+    setAmount(item.amount.toString());
+    setNote(item.title);
+    setDescription(item.note ?? "");
+    setAccountChosen(true);
+    setSelectedAccount(getAccountsByUser(user!.id).find((a) => a.id === item.accountId) ?? null);
+    setSelectedCategory(
+      getCategoriesByUser(user!.id, item.type).find((c) => c.id === item.categoryId) ?? null
+    );
+  }, [recurringId, user]);
 
   // pre-fill data if editing
 useEffect(() => {
@@ -336,7 +353,7 @@ useEffect(() => {
     note: note.trim() || undefined,
     description: description.trim() || undefined,
     isArchived: false,
-  });
+  }, recurringId ? () => settleByAdding(recurringId) : undefined);
 }
 
     loadAccounts();

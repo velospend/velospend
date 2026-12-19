@@ -1,5 +1,7 @@
 import { getDatabase } from "../db";
-import { Planner, PlannerRecord } from "../../types";
+import { DEFAULT_CURRENCY } from "../../constants";
+import { Planner, PlannerRecord, TransactionType } from "../../types";
+import { isActiveOn } from "../../utils/period";
 import uuid from "react-native-uuid";
 
 export const createPlanner = (
@@ -37,18 +39,30 @@ export const getPlannersByUser = (userId: string): Planner[] => {
 };
 
 /**
- * Planners with money planned for a category. Linking a transaction adds its
- * category at 0, so a one-off link does not count.
+ * Planners that budget for a category on a date. They need money planned for it:
+ * linking a transaction adds its category at 0, so a one-off link does not count.
+ * Planners have no currency of their own: they count in the default one.
  */
-export const getPlannerIdsForCategory = (userId: string, categoryId: string): string[] =>
-  getDatabase()
+export const getMatchingPlanners = (
+  userId: string,
+  type: TransactionType,
+  categoryId: string,
+  currency: string,
+  date: Date
+): Planner[] => {
+  if (currency !== DEFAULT_CURRENCY) return [];
+  const ids = getDatabase()
     .getAllSync<{ id: string }>(
       `SELECT DISTINCT p.id FROM planners p
        JOIN planner_records r ON r.planner_id = p.id
-       WHERE p.user_id = ? AND r.category_id = ? AND r.planned_amount > 0`,
-      [userId, categoryId]
+       WHERE p.user_id = ? AND p.type = ? AND r.category_id = ? AND r.planned_amount > 0`,
+      [userId, type, categoryId]
     )
     .map((row) => row.id);
+  return getPlannersByUser(userId).filter(
+    (p) => ids.includes(p.id) && isActiveOn(p.startDate, p.endDate, date)
+  );
+};
 
 export const deletePlanner = (id: string): void => {
   const db = getDatabase();

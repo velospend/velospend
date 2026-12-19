@@ -120,7 +120,7 @@ export default function SettingsScreen() {
   const handleClearAllData = () => {
     Alert.alert(
       "Clear All Data",
-      "This will permanently delete ALL your data including accounts, transactions, planners and categories. This cannot be undone!",
+      "This will permanently delete ALL your data including accounts, transactions, planners, recurring items and categories. This cannot be undone!",
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -143,7 +143,7 @@ export default function SettingsScreen() {
                       db.execSync(`DELETE FROM planners;`);
                       db.execSync(`DELETE FROM investment_transactions;`);
                       db.execSync(`DELETE FROM investments;`);
-                      db.execSync(`DELETE FROM recurring_rules;`);
+                      db.execSync(`DELETE FROM recurring_items;`);
                       db.execSync(`DELETE FROM accounts;`);
                       db.execSync(`DELETE FROM categories WHERE is_default = 0;`);
                       await AsyncStorage.removeItem(SETTINGS_KEY);

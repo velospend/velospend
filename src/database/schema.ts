@@ -139,24 +139,29 @@ export const createTables = (): void => {
     );
   `);
 
-  // ─── Recurring Rules ──────────────────────────────────────────────────────
+  // ─── Recurring Items ──────────────────────────────────────────────────────
+  // An earlier table for this that no version of the app ever wrote to.
+  db.execSync(`DROP TABLE IF EXISTS recurring_rules;`);
+  // Dates are local "YYYY-MM-DD". See src/utils/recurring.ts for how they are used.
   db.execSync(`
-    CREATE TABLE IF NOT EXISTS recurring_rules (
+    CREATE TABLE IF NOT EXISTS recurring_items (
       id             TEXT PRIMARY KEY NOT NULL,
       user_id        TEXT NOT NULL,
+      type           TEXT NOT NULL,
       title          TEXT NOT NULL,
       amount         REAL NOT NULL,
-      category_id    TEXT NOT NULL,
       account_id     TEXT NOT NULL,
+      category_id    TEXT,
       frequency      TEXT NOT NULL,
-      next_due_date  TEXT NOT NULL,
+      first_date     TEXT NOT NULL,
+      remind_time    TEXT NOT NULL,
+      settled_until  TEXT,
       note           TEXT,
-      description    TEXT,
       is_active      INTEGER NOT NULL DEFAULT 1,
       created_at     TEXT NOT NULL,
       FOREIGN KEY (user_id)     REFERENCES users (id) ON DELETE CASCADE,
-      FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE CASCADE,
-      FOREIGN KEY (account_id)  REFERENCES accounts (id) ON DELETE CASCADE
+      FOREIGN KEY (account_id)  REFERENCES accounts (id) ON DELETE CASCADE,
+      FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE SET NULL
     );
   `);
 };

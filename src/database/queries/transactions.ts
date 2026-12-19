@@ -3,8 +3,10 @@ import { Transaction, TransactionType, TransactionWithMeta } from "../../types";
 import uuid from "react-native-uuid";
 import { updateAccountBalance } from "./accounts";
 
+/** `alsoRun` is saved together with the transaction, or not at all. */
 export const createTransaction = (
-  data: Omit<Transaction, "id" | "createdAt">
+  data: Omit<Transaction, "id" | "createdAt">,
+  alsoRun?: () => void
 ): Transaction => {
   const db = getDatabase();
   const id = uuid.v4() as string;
@@ -33,6 +35,7 @@ export const createTransaction = (
       updateAccountBalance(data.accountId, data.amount, "subtract");
       updateAccountBalance(data.toAccountId, data.amount, "add");
     }
+    alsoRun?.();
   });
 
   return { ...data, id, createdAt };

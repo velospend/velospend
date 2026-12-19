@@ -1,3 +1,5 @@
+import type { Schedule } from "../utils/recurring";
+
 // ─── User ───────────────────────────────────────────────────────────────────
 
 export interface User {
@@ -146,21 +148,28 @@ export interface InvestmentTransaction {
   createdAt: string;
 }
 
-// ─── Recurring Rule ───────────────────────────────────────────────────────────
+// ─── Recurring Item ───────────────────────────────────────────────────────────
 
-export interface RecurringRule {
+export interface RecurringItem extends Schedule {
   id: string;                  // UUID
   userId: string;              // references User.id
-  title: string;               // e.g. "Monthly Rent"
+  type: Exclude<TransactionType, "self_transfer">;
+  title: string;               // e.g. "Rent"
   amount: number;
-  categoryId: string;          // references Category.id
   accountId: string;           // references Account.id
-  frequency: RecurrencePeriod;
-  nextDueDate: string;         // ISO date string
+  categoryId: string | null;   // null once the category is deleted
   note?: string;
-  description?: string;
-  isActive: boolean;
+  isActive: boolean;           // false while paused
   createdAt: string;
+}
+
+export interface RecurringItemWithMeta extends RecurringItem {
+  accountName: string;
+  accountCurrency: string;
+  isAccountDeleted: boolean;
+  categoryName: string | null;
+  categoryIcon: string | null;
+  categoryColor: string | null;
 }
 
 // ─── Navigation Types ─────────────────────────────────────────────────────────
@@ -176,7 +185,7 @@ export type HomeStackParamList = {
   HomeScreen: undefined;
   TransactionsScreen: undefined;
   TransactionDetailScreen: { transactionId: string };
-  AddTransactionScreen: undefined;
+  AddTransactionScreen: { recurringId: string } | undefined;
   EditTransactionScreen: { transactionId: string };
   AddAccountScreen: undefined;
   EditAccountScreen: { accountId: string };
@@ -191,6 +200,9 @@ export type HomeStackParamList = {
   ProfileScreen: undefined;
   SettingsScreen: undefined;
   MoreScreen: undefined;
+  RecurringScreen: undefined;
+  AddRecurringScreen: undefined;
+  EditRecurringScreen: { itemId: string };
   ArchivedScreen: undefined;
   MonthStartScreen: undefined;
   CurrencyScreen: undefined;
@@ -226,9 +238,6 @@ export type MoreStackParamList = {
   AddInvestmentScreen: undefined;
   EditInvestmentScreen: { investmentId: string };
   AddInvestmentTransactionScreen: { investmentId: string };
-  RecurringRemindersScreen: undefined;
-  AddRecurringReminderScreen: undefined;
-  EditRecurringReminderScreen: { reminderId: string };
   SettingsScreen: undefined;
 };
 
