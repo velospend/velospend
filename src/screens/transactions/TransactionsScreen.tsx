@@ -11,7 +11,7 @@ import {
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import DateTimePicker from "@react-native-community/datetimepicker";
+import DatePicker from "../../components/common/DatePicker";
 import { DEFAULT_CURRENCY, COLORS, SHADOWS } from "../../constants";
 import { useThemeStore } from "../../store/useThemeStore";
 import { getFilteredTransactions, getFilteredTransactionsWithMeta, searchTransactions } from "../../database/queries/transactions";
@@ -559,7 +559,7 @@ function FilterModal({
             </View>
 
             {showStartPicker && (
-              <DateTimePicker
+              <DatePicker
                 value={startDate || new Date()}
                 mode="date"
                 display="default"
@@ -568,7 +568,7 @@ function FilterModal({
             )}
 
             {showEndPicker && (
-              <DateTimePicker
+              <DatePicker
                 value={endDate || new Date()}
                 mode="date"
                 display="default"

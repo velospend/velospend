@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import DateTimePicker from "@react-native-community/datetimepicker";
+import DatePicker from "../../components/common/DatePicker";
 import { COLORS, SHADOWS } from "../../constants";
 import { useThemeStore } from "../../store/useThemeStore";
 import { createPlanner, updatePlanner, getPlannerById } from "../../database/queries/planners";
@@ -251,7 +251,7 @@ export default function AddPlannerScreen() {
           </View>
 
           {showStartPicker && (
-            <DateTimePicker
+            <DatePicker
               value={startDate}
               mode="date"
               display="default"
@@ -262,7 +262,7 @@ export default function AddPlannerScreen() {
             />
           )}
           {showEndPicker && (
-            <DateTimePicker
+            <DatePicker
               value={endDate}
               mode="date"
               display="default"

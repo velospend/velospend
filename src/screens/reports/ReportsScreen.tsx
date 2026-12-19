@@ -8,7 +8,7 @@ import {
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import DateTimePicker from "@react-native-community/datetimepicker";
+import DatePicker from "../../components/common/DatePicker";
 import { COLORS, DEFAULT_CURRENCY, SHADOWS } from "../../constants";
 import { getCurrencySymbol, MoneyOptions } from "../../utils";
 import { useThemeStore } from "../../store/useThemeStore";
@@ -563,7 +563,7 @@ export default function ReportsScreen() {
             </TouchableOpacity>
 
             {showStartPicker && (
-              <DateTimePicker
+              <DatePicker
                 value={customStart}
                 mode="date"
                 display="default"
@@ -575,7 +575,7 @@ export default function ReportsScreen() {
             )}
 
             {showEndPicker && (
-              <DateTimePicker
+              <DatePicker
                 value={customEnd}
                 mode="date"
                 display="default"

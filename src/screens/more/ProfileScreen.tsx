@@ -15,7 +15,7 @@ import { APP_VERSION, COLORS, SHADOWS } from "../../constants";
 import { useThemeStore } from "../../store/useThemeStore";
 import { updateUser } from "../../database/queries/users";
 import { useUserStore } from "../../store/useUserStore";
-import DateTimePicker from "@react-native-community/datetimepicker";
+import DatePicker from "../../components/common/DatePicker";
 import ScreenHeader from "../../components/common/ScreenHeader";
 import PressableScale from "../../components/common/PressableScale";
 
@@ -224,7 +224,7 @@ export default function ProfileScreen() {
     />
   </TouchableOpacity>
   {showDobPicker && (
-    <DateTimePicker
+    <DatePicker
       value={dob ? new Date(dob) : new Date(2000, 0, 1)}
       mode="date"
       display="default"

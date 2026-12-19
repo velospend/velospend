@@ -10,7 +10,7 @@ import {
 import { useNavigation, useRoute, RouteProp, useFocusEffect } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import DateTimePicker from "@react-native-community/datetimepicker";
+import DatePicker from "../../components/common/DatePicker";
 import { COLORS, SHADOWS } from "../../constants";
 import { useThemeStore } from "../../store/useThemeStore";
 import {
@@ -378,7 +378,7 @@ export default function InvestmentDetailScreen() {
             </TouchableOpacity>
 
             {showDatePicker && (
-              <DateTimePicker
+              <DatePicker
                 value={dateTime}
                 mode="date"
                 display="default"

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
@@ -6,9 +6,9 @@ import {
   TouchableOpacity,
   Alert,
 } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import DateTimePicker from "@react-native-community/datetimepicker";
+import DatePicker from "../../components/common/DatePicker";
 import { COLORS, SHADOWS, DEFAULT_CURRENCY } from "../../constants";
 import { useThemeStore } from "../../store/useThemeStore";
 import { getTransactionById, updateTransaction, getPreviousNotes, createTransaction, getLastAccountId, getTopCategoryIds } from "../../database/queries/transactions";
@@ -96,8 +96,17 @@ export default function AddTransactionScreen() {
     if (!user) return;
     setAccounts(getAccountsByUser(user.id));
     setPreviousNotes(getPreviousNotes(user.id));
-    setPlanners(getPlannersByUser(user.id));
   }, [user]);
+
+  // planners can be added or deleted in their own tab while this form is open
+  useFocusEffect(
+    useCallback(() => {
+      if (!user) return;
+      const current = getPlannersByUser(user.id);
+      setPlanners(current);
+      setSelectedPlanner((chosen) => current.find((p) => p.id === chosen?.id) ?? null);
+    }, [user])
+  );
 
   useEffect(() => {
     // reload categories when type changes
@@ -576,7 +585,7 @@ useEffect(() => {
           </View>
 
           {showDatePicker && (
-            <DateTimePicker
+            <DatePicker
               value={dateTime}
               mode="date"
               display="default"
@@ -593,7 +602,7 @@ useEffect(() => {
           )}
 
           {showTimePicker && (
-            <DateTimePicker
+            <DatePicker
               value={dateTime}
               mode="time"
               display="default"
