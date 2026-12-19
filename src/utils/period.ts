@@ -61,16 +61,19 @@ export const getReportRange = (kind: ReportKind, now: Date, startDay: number): P
   return { start: shiftPeriod(current, -monthsBack, startDay).start, end: current.end };
 };
 
-/** "10 Dec – 9 Jan", or "December 2026" when months start on the 1st. */
-export const formatPeriod = (period: Period, startDay: number, now: Date = new Date()): string => {
-  if (startDay === 1) {
-    return period.start.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
-  }
+/** "10 Dec – 9 Jan", with the year added once it is a past one. */
+export const formatRange = (start: Date, end: Date, now: Date = new Date()): string => {
   const day = (date: Date) =>
     date.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-  const year = period.end.getFullYear() < now.getFullYear() ? ` ${period.end.getFullYear()}` : "";
-  return `${day(period.start)} – ${day(period.end)}${year}`;
+  const year = end.getFullYear() < now.getFullYear() ? ` ${end.getFullYear()}` : "";
+  return `${day(start)} – ${day(end)}${year}`;
 };
+
+/** A month's name: its range, or "December 2026" when months start on the 1st. */
+export const formatPeriod = (period: Period, startDay: number, now?: Date): string =>
+  startDay === 1
+    ? period.start.toLocaleDateString("en-IN", { month: "long", year: "numeric" })
+    : formatRange(period.start, period.end, now);
 
 /** Whether something with this last day is over on `date`. The last day itself still counts. */
 export const isExpiredOn = (endDate: string, date: Date): boolean =>

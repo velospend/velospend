@@ -17,6 +17,8 @@ import { useThemeStore } from "../../store/useThemeStore";
 import { createPlanner, updatePlanner, getPlannerById } from "../../database/queries/planners";
 import { useUserStore } from "../../store/useUserStore";
 import { PlannerType } from "../../types";
+import { useMonthStartStore } from "../../store/useMonthStartStore";
+import { getPeriod } from "../../utils/period";
 import ScreenHeader from "../../components/common/ScreenHeader";
 import SegmentedControl, { Segment } from "../../components/common/SegmentedControl";
 import PressableScale from "../../components/common/PressableScale";
@@ -39,12 +41,10 @@ export default function AddPlannerScreen() {
   const [title, setTitle] = useState("");
   const [type, setType] = useState<PlannerType>("expense");
   const [totalPlanned, setTotalPlanned] = useState("");
-  const [startDate, setStartDate] = useState(new Date());
-  const [endDate, setEndDate] = useState(() => {
-    const d = new Date();
-    d.setMonth(d.getMonth() + 1);
-    return d;
-  });
+  // New planners cover the user's current month unless they choose other dates.
+  const { startDay } = useMonthStartStore();
+  const [startDate, setStartDate] = useState(() => getPeriod(new Date(), startDay).start);
+  const [endDate, setEndDate] = useState(() => getPeriod(new Date(), startDay).end);
   const [showStartPicker, setShowStartPicker] = useState(false);
   const [showEndPicker, setShowEndPicker] = useState(false);
   const [loading, setLoading] = useState(false);

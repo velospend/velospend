@@ -15,6 +15,7 @@ import { getPlannersByUser, deletePlanner, getUsedAmountForRecord, getPlannerRec
 import { useUserStore } from "../../store/useUserStore";
 import { Planner, PlannerStackParamList } from "../../types";
 import { useMoney } from "../../hooks/useMoney";
+import { isExpiredOn } from "../../utils/period";
 import ScreenHeader from "../../components/common/ScreenHeader";
 import PressableScale from "../../components/common/PressableScale";
 import { hapticDelete } from "../../utils/haptics";
@@ -32,8 +33,8 @@ export default function PlannersScreen() {
     const all = getPlannersByUser(user.id);
     const now = new Date();
 
-    const active = all.filter((p) => new Date(p.endDate) >= now);
-    const expired = all.filter((p) => new Date(p.endDate) < now);
+    const active = all.filter((p) => !isExpiredOn(p.endDate, now));
+    const expired = all.filter((p) => isExpiredOn(p.endDate, now));
 
     setSections([
       ...(active.length > 0 ? [{ title: "Active", data: active }] : []),
@@ -144,7 +145,7 @@ export default function PlannersScreen() {
             const percent = totalPlanned > 0
               ? Math.min((totalUsed / totalPlanned) * 100, 100)
               : 0;
-            const isExpired = new Date(item.endDate) < new Date();
+            const isExpired = isExpiredOn(item.endDate, new Date());
 
             return (
               <PlannerCard

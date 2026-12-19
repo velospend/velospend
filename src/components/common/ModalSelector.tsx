@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   View,
   Text,
@@ -27,7 +27,11 @@ interface ModalSelectorProps {
   selectedId?: string;
   onSelect: (option: ModalOption) => void;
   onClose: () => void;
+  /** Extra options behind a "Show …" row. Searching looks through them too. */
+  collapsed?: { options: ModalOption[]; noun: string };
 }
+
+const TOGGLE_ID = "__toggle__";
 
 export default function ModalSelector({
   visible,
@@ -36,16 +40,32 @@ export default function ModalSelector({
   selectedId,
   onSelect,
   onClose,
+  collapsed,
 }: ModalSelectorProps) {
   const { colors: COLORS } = useThemeStore();
   const [search, setSearch] = useState("");
 
+  const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    if (visible) setExpanded(!!collapsed?.options.some((o) => o.id === selectedId));
+  }, [visible]);
+
   const filtered = useMemo(() => {
-    if (!search.trim()) return options;
-    return options.filter((o) =>
-      o.label.toLowerCase().includes(search.trim().toLowerCase())
-    );
-  }, [search, options]);
+    const extra = collapsed?.options ?? [];
+    const query = search.trim().toLowerCase();
+    if (query) {
+      return [...options, ...extra].filter((o) => o.label.toLowerCase().includes(query));
+    }
+    if (extra.length === 0) return options;
+    const toggle: ModalOption = {
+      id: TOGGLE_ID,
+      label: expanded
+        ? `Hide ${collapsed!.noun}`
+        : `Show ${collapsed!.noun} (${extra.length})`,
+    };
+    return expanded ? [...options, toggle, ...extra] : [...options, toggle];
+  }, [search, options, collapsed, expanded]);
 
   return (
     <BottomSheet visible={visible} title={title} onClose={() => { setSearch(""); onClose(); }}>
@@ -108,6 +128,26 @@ export default function ModalSelector({
               </View>
             }
             renderItem={({ item }) => {
+              if (item.id === TOGGLE_ID) {
+                return (
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={item.label}
+                    accessibilityState={{ expanded }}
+                    onPress={() => setExpanded(!expanded)}
+                    className="flex-row items-center py-4"
+                  >
+                    <MaterialCommunityIcons
+                      name={expanded ? "chevron-down" : "chevron-right"}
+                      size={20}
+                      color={COLORS.link}
+                    />
+                    <Text className="text-sm font-semibold ml-1" style={{ color: COLORS.link }}>
+                      {item.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              }
               const isSelected = item.id === selectedId;
               return (
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={[item.label, item.subtitle].filter(Boolean).join(", ")}

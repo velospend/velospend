@@ -58,3 +58,8 @@ test("bad saved values fall back to 1", () => {
   for (const v of [undefined, null, 0, 29, 3.5, "10", NaN]) assert.equal(p.toStartDay(v), 1);
   assert.equal(p.toStartDay(28), 28);
 });
+test("a planner's dates read as a range", () => {
+  const now = d(2026, 12, 19);
+  assert.equal(p.formatRange(d(2026, 12, 1), d(2026, 12, 31), now), "1 Dec – 31 Dec");
+  assert.equal(p.formatRange(d(2025, 10, 10), d(2025, 11, 9), now), "10 Oct – 9 Nov 2025");
+});

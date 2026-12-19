@@ -24,6 +24,7 @@ import uuid from "react-native-uuid";
 import { useRoute } from "@react-navigation/native";
 import { useMoney } from "../../hooks/useMoney";
 import { getCurrencySymbol } from "../../utils";
+import { formatRange, isExpiredOn } from "../../utils/period";
 import KeyboardForm from "../../components/common/KeyboardForm";
 import ScreenHeader from "../../components/common/ScreenHeader";
 import SegmentedControl, { Segment } from "../../components/common/SegmentedControl";
@@ -159,15 +160,22 @@ useEffect(() => {
     color: cat.color,
   }));
 
-  const plannerOptions: ModalOption[] = planners
-  .filter((p) => p.type === type)
-  .map((p) => ({
+  const toPlannerOption = (p: Planner): ModalOption => ({
     id: p.id,
     label: p.title,
-    subtitle: `${p.type} · ${money(p.totalPlanned)}`,
+    subtitle: `${formatRange(new Date(p.startDate), new Date(p.endDate))} · ${money(p.totalPlanned)}`,
     icon: "clipboard-list",
     color: COLORS.primary,
-  }));
+  });
+
+  // Judged by the transaction's date, so a late entry still finds its planner.
+  const typePlanners = planners.filter((p) => p.type === type);
+  const plannerOptions = typePlanners
+    .filter((p) => !isExpiredOn(p.endDate, dateTime))
+    .map(toPlannerOption);
+  const expiredPlannerOptions = typePlanners
+    .filter((p) => isExpiredOn(p.endDate, dateTime))
+    .map(toPlannerOption);
 
   // ─── Auto add category to planner if not exists ────────────────────────────
 
@@ -676,6 +684,7 @@ useEffect(() => {
         visible={showPlannerModal}
         title="Select Planner"
         options={plannerOptions}
+        collapsed={{ options: expiredPlannerOptions, noun: "expired planners" }}
         selectedId={selectedPlanner?.id}
         onSelect={(opt) => setSelectedPlanner(planners.find((p) => p.id === opt.id) || null)}
         onClose={() => setShowPlannerModal(false)}
