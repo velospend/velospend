@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useRef, useState } from "react";
+import { createContext, ReactNode, RefObject, useEffect, useRef, useState } from "react";
 import {
   Keyboard,
   KeyboardEvent,
@@ -12,6 +12,12 @@ import {
 
 const GAP_ABOVE_KEYBOARD = 24;
 
+/**
+ * A field with something below its input, such as suggestions, sets this to its
+ * outer view on focus so all of it is kept visible. The form clears it on blur.
+ */
+export const RevealTargetContext = createContext<RefObject<View | null> | null>(null);
+
 interface KeyboardFormProps {
   children: ReactNode;
   contentContainerStyle?: StyleProp<ViewStyle>;
@@ -22,7 +28,9 @@ export default function KeyboardForm({ children, contentContainerStyle }: Keyboa
   const scroll = useRef<ScrollView>(null);
   const frame = useRef<View>(null);
   const scrollY = useRef(0);
+  const frameTop = useRef(0);
   const keyboardTop = useRef<number | null>(null);
+  const revealTarget = useRef<View | null>(null);
   // Only fields inside this form, so a picker's search box never scrolls it.
   const hasFocus = useRef(false);
   const [covered, setCovered] = useState(0);
@@ -30,10 +38,13 @@ export default function KeyboardForm({ children, contentContainerStyle }: Keyboa
   // measure, not measureInWindow: on Android that one leaves out the status bar.
   const revealFocusedField = () => {
     if (!hasFocus.current) return;
-    TextInput.State.currentlyFocusedInput()?.measure((_x, _y, _width, height, _pageX, y) => {
+    const target = revealTarget.current ?? TextInput.State.currentlyFocusedInput();
+    target?.measure((_x, _y, _width, height, _pageX, y) => {
       if (keyboardTop.current === null) return;
       const hidden = y + height + GAP_ABOVE_KEYBOARD - keyboardTop.current;
-      if (hidden > 0) scroll.current?.scrollTo({ y: scrollY.current + hidden });
+      // If it is too tall to fit, show its top: that is where the input is.
+      const distance = Math.min(hidden, y - frameTop.current);
+      if (distance > 0) scroll.current?.scrollTo({ y: scrollY.current + distance });
     });
   };
 
@@ -42,6 +53,7 @@ export default function KeyboardForm({ children, contentContainerStyle }: Keyboa
       const top = e.endCoordinates.screenY;
       keyboardTop.current = top;
       frame.current?.measure((_x, _y, _width, height, _pageX, y) => {
+        frameTop.current = y;
         setCovered(Math.max(0, y + height - top));
         // When the space below changes, onContentSizeChange reveals it again.
         revealFocusedField();
@@ -72,6 +84,7 @@ export default function KeyboardForm({ children, contentContainerStyle }: Keyboa
       }}
       onBlur={() => {
         hasFocus.current = false;
+        revealTarget.current = null;
       }}
     >
       <ScrollView
@@ -87,7 +100,7 @@ export default function KeyboardForm({ children, contentContainerStyle }: Keyboa
         }}
         onContentSizeChange={revealFocusedField}
       >
-        {children}
+        <RevealTargetContext.Provider value={revealTarget}>{children}</RevealTargetContext.Provider>
       </ScrollView>
     </View>
   );

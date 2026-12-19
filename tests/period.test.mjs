@@ -63,3 +63,11 @@ test("a planner's dates read as a range", () => {
   assert.equal(p.formatRange(d(2026, 12, 1), d(2026, 12, 31), now), "1 Dec – 31 Dec");
   assert.equal(p.formatRange(d(2025, 10, 10), d(2025, 11, 9), now), "10 Oct – 9 Nov 2025");
 });
+test("year is the 12 months that begin in January, even mid-year", () => {
+  const year = p.getReportRange("this_year", d(2026, 6, 15), 10);
+  assert.equal(p.formatRange(year.start, year.end, d(2027, 6, 15)), "10 Jan – 9 Jan");
+  assert.equal(year.end.getFullYear(), 2027);
+  assert.equal(p.periodsBetween(year.start, year.end, 10).length, 12);
+  // 5 January still belongs to the year that began the January before.
+  assert.equal(p.getReportRange("this_year", d(2027, 1, 5), 10).start.getFullYear(), 2026);
+});

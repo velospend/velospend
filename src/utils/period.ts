@@ -49,15 +49,14 @@ export const periodsBetween = (start: Date, end: Date, startDay: number): Period
   return periods;
 };
 
-/** A report's range. Always ends with the current month. */
+/** A report's range: up to and including the current month, or for a year all 12 months. */
 export const getReportRange = (kind: ReportKind, now: Date, startDay: number): Period => {
   const current = getPeriod(now, startDay);
-  const monthsBack = {
-    this_month: 0,
-    "3_months": 2,
-    "6_months": 5,
-    this_year: current.start.getMonth(), // back to the month that starts in January
-  }[kind];
+  if (kind === "this_year") {
+    const january = shiftPeriod(current, -current.start.getMonth(), startDay);
+    return { start: january.start, end: shiftPeriod(january, 11, startDay).end };
+  }
+  const monthsBack = { this_month: 0, "3_months": 2, "6_months": 5 }[kind];
   return { start: shiftPeriod(current, -monthsBack, startDay).start, end: current.end };
 };
 

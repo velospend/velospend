@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useContext, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { COLORS } from "../../constants";
+import { RevealTargetContext } from "./KeyboardForm";
 import { useThemeStore } from "../../store/useThemeStore";
 
 interface NoteInputProps {
@@ -23,6 +24,8 @@ export default function NoteInput({
 }: NoteInputProps) {
   const { colors: COLORS } = useThemeStore();
   const [isFocused, setIsFocused] = useState(false);
+  const container = useRef<View>(null);
+  const revealTarget = useContext(RevealTargetContext);
 
   const suggestions = useMemo(() => {
     if (!value.trim() || !isFocused) return [];
@@ -35,7 +38,7 @@ export default function NoteInput({
   }, [value, isFocused, previousNotes]);
 
   return (
-    <View>
+    <View ref={container} collapsable={false}>
       <View
         className="flex-row items-center rounded-xl px-3"
         style={{
@@ -52,7 +55,10 @@ export default function NoteInput({
         <TextInput
           value={value}
           onChangeText={onChangeText}
-          onFocus={() => setIsFocused(true)}
+          onFocus={() => {
+            setIsFocused(true);
+            if (revealTarget) revealTarget.current = container.current;
+          }}
           onBlur={() => setTimeout(() => setIsFocused(false), 150)}
           placeholder="Short note (e.g. Grocery run)"
           placeholderTextColor={COLORS.textMuted}
