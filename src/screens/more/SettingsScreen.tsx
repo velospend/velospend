@@ -22,6 +22,8 @@ import { useMonthStartStore } from "../../store/useMonthStartStore";
 import { useThemeStore } from "../../store/useThemeStore";
 import ScreenHeader from "../../components/common/ScreenHeader";
 import PressableScale from "../../components/common/PressableScale";
+import { ExportError, exportToExcel } from "../../services/exportData";
+import { syncReminders } from "../../services/reminders";
 import { getArchiveCutoff } from "../../utils/period";
 
 const SETTINGS_KEY = "velospend_settings";
@@ -48,6 +50,7 @@ export default function SettingsScreen() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(false);
   const [archivedCount, setArchivedCount] = useState(0);
+  const [exporting, setExporting] = useState(false);
 
   const loadSettings = async () => {
     try {
@@ -87,6 +90,37 @@ export default function SettingsScreen() {
   //     ]
   //   );
   // };
+
+  const runExport = async () => {
+    if (!user) return;
+    setExporting(true);
+    // Let the row show its progress: creating the file blocks the screen.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    try {
+      await exportToExcel(user.id);
+    } catch (error) {
+      console.error("Failed to export:", error);
+      Alert.alert(
+        "Export Failed",
+        error instanceof ExportError
+          ? error.message
+          : "Could not create the file. Please try again."
+      );
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleExport = () => {
+    Alert.alert(
+      "Export to Excel",
+      "The file holds all your accounts, transactions and planners, and isn't password protected. Share it only with people and apps you trust.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Export", onPress: runExport },
+      ]
+    );
+  };
 
   const handleArchiveTransactions = () => {
     if (!user) return;
@@ -149,6 +183,7 @@ export default function SettingsScreen() {
                       await AsyncStorage.removeItem(SETTINGS_KEY);
                       await loadStartDay();
                       setArchivedCount(0);
+                      syncReminders();
                       loadUser();
                       Alert.alert("Done", "All data has been cleared.");
                     } catch (error) {
@@ -351,6 +386,40 @@ export default function SettingsScreen() {
           className="rounded-2xl overflow-hidden mb-4"
           style={{ backgroundColor: COLORS.surface, ...SHADOWS.sm }}
         >
+          <TouchableOpacity accessibilityRole="button"
+            onPress={handleExport}
+            disabled={exporting}
+            className="flex-row items-center px-4 py-4"
+            style={{ borderBottomWidth: 1, borderBottomColor: COLORS.border }}
+          >
+            <View
+              className="w-8 h-8 rounded-full items-center justify-center mr-3"
+              style={{ backgroundColor: COLORS.success + "20" }}
+            >
+              <MaterialCommunityIcons
+                name="microsoft-excel"
+                size={16}
+                color={COLORS.success}
+              />
+            </View>
+            <View className="flex-1">
+              <Text
+                className="text-sm font-semibold"
+                style={{ color: COLORS.textPrimary }}
+              >
+                Export to Excel
+              </Text>
+              <Text className="text-xs mt-0.5" style={{ color: COLORS.textMuted }}>
+                {exporting ? "Creating the file..." : "Save or share all your data as one file"}
+              </Text>
+            </View>
+            <MaterialCommunityIcons
+              name="chevron-right"
+              size={20}
+              color={COLORS.gray400}
+            />
+          </TouchableOpacity>
+
           <TouchableOpacity accessibilityRole="button"
             onPress={handleArchiveTransactions}
             className="flex-row items-center px-4 py-4"

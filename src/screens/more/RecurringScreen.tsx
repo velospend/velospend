@@ -1,11 +1,16 @@
-import { useMemo } from "react";
-import { ScrollView, Text, TouchableOpacity, View } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { useCallback, useMemo, useState } from "react";
+import { AppState, Linking, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { SHADOWS } from "../../constants";
 import { useMoney } from "../../hooks/useMoney";
 import { useRecurring } from "../../hooks/useRecurring";
+import {
+  hasReminderPermission,
+  requestReminderPermission,
+  syncReminders,
+} from "../../services/reminders";
 import { useThemeStore } from "../../store/useThemeStore";
 import { HomeStackParamList, RecurringItemWithMeta } from "../../types";
 import { formatDateKey, formatTime, getUpcomingDates } from "../../utils/recurring";
@@ -25,10 +30,37 @@ export default function RecurringScreen() {
       upcoming: items
         .filter((item) => item.isActive && !dueIds.has(item.id))
         .map((item) => ({ item, next: getUpcomingDates(item, now, 1)[0] }))
-        .sort((a, b) => a.next.localeCompare(b.next)),
+        .sort((a, b) =>
+          (a.next + a.item.remindTime).localeCompare(b.next + b.item.remindTime)
+        ),
       paused: items.filter((item) => !item.isActive),
     };
   }, [items, due]);
+
+  // It can also change in the phone's settings while the app is in the background.
+  const [isBlocked, setIsBlocked] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      const check = () =>
+        hasReminderPermission()
+          .then((granted) => setIsBlocked(!granted))
+          .catch(() => {});
+      check();
+      const appState = AppState.addEventListener("change", (state) => {
+        if (state === "active") check();
+      });
+      return () => appState.remove();
+    }, [])
+  );
+
+  const turnOnReminders = async () => {
+    if (await requestReminderPermission().catch(() => false)) {
+      setIsBlocked(false);
+      syncReminders();
+    } else {
+      Linking.openSettings();
+    }
+  };
 
   const edit = (item: RecurringItemWithMeta) =>
     navigation.navigate("EditRecurringScreen", { itemId: item.id });
@@ -87,6 +119,23 @@ export default function RecurringScreen() {
                 Add recurring item
               </Text>
             </PressableScale>
+          </View>
+        )}
+
+        {isBlocked && items.length > 0 && (
+          <View
+            className="flex-row items-center rounded-2xl px-4 py-3 mb-3"
+            style={{ backgroundColor: COLORS.surface, ...SHADOWS.sm }}
+          >
+            <MaterialCommunityIcons name="bell-off-outline" size={20} color={COLORS.warning} />
+            <Text className="flex-1 text-xs mx-3" style={{ color: COLORS.textSecondary }}>
+              Notifications are off. Due items still show on Home.
+            </Text>
+            <TouchableOpacity accessibilityRole="button" hitSlop={14} onPress={turnOnReminders}>
+              <Text className="text-sm font-bold" style={{ color: COLORS.link }}>
+                Turn on
+              </Text>
+            </TouchableOpacity>
           </View>
         )}
 

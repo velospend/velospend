@@ -13,6 +13,7 @@ import { COLORS, SHADOWS, DEFAULT_CURRENCY } from "../../constants";
 import { useThemeStore } from "../../store/useThemeStore";
 import { getTransactionById, updateTransaction, getPreviousNotes, createTransaction, getLastAccountId, getTopCategoryIds } from "../../database/queries/transactions";
 import { getRecurringItemById, settleByAdding } from "../../database/queries/recurring";
+import { syncReminders } from "../../services/reminders";
 import { getCategoriesByUser } from "../../database/queries/categories";
 import { getAccountById, getAccountsByUser } from "../../database/queries/accounts";
 import { getPlannersByUser, getMatchingPlanners } from "../../database/queries/planners";
@@ -356,6 +357,7 @@ useEffect(() => {
   }, recurringId ? () => settleByAdding(recurringId) : undefined);
 }
 
+    if (recurringId) syncReminders();
     loadAccounts();
     hapticSuccess();
     navigation.goBack();

@@ -11,6 +11,7 @@ import {
 import { useTransactionStore } from "../store/useTransactionStore";
 import { useUserStore } from "../store/useUserStore";
 import { HomeStackParamList, RecurringItemWithMeta } from "../types";
+import { syncReminders } from "../services/reminders";
 import { hapticSuccess } from "../utils/haptics";
 import { isCurrentSettled } from "../utils/recurring";
 import { useMoney } from "./useMoney";
@@ -84,6 +85,7 @@ export const useRecurring = () => {
         hapticSuccess();
         loadAccounts();
         if (user) loadRecentTransactions(user.id);
+        syncReminders();
       }
     } catch (error) {
       Alert.alert("Error", "Could not add the transaction. Please try again.");
@@ -109,6 +111,7 @@ export const useRecurring = () => {
   const skip = (item: RecurringItemWithMeta, dueDate: string) => {
     if (isDoubleTap()) return;
     skipRecurringItem(item.id, dueDate);
+    syncReminders();
     lastChoice.current = Date.now();
     refresh();
   };

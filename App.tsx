@@ -3,7 +3,9 @@ import { View, ActivityIndicator, Appearance } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { NavigationContainer } from "@react-navigation/native";
 import { createTables, seedGuestUser } from "./src/database/schema";
-import RootNavigator from "./src/navigation";
+import RootNavigator, { navigationRef } from "./src/navigation";
+import { removeOldExports } from "./src/services/exportData";
+import { useReminders } from "./src/hooks/useReminders";
 import { COLORS } from "./src/constants";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { usePrivacyStore } from "./src/store/usePrivacyStore";
@@ -19,6 +21,7 @@ export default function App() {
       try {
         createTables();
         seedGuestUser();
+        removeOldExports();
         await Promise.all([
           loadTheme(),
           usePrivacyStore.getState().loadPreference(),
@@ -33,6 +36,8 @@ export default function App() {
     };
     init();
   }, []);
+
+  const openTappedReminder = useReminders(dbReady);
 
   // listen for system theme changes
   useEffect(() => {
@@ -60,7 +65,7 @@ export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <NavigationContainer>
+        <NavigationContainer ref={navigationRef} onReady={openTappedReminder}>
           <RootNavigator />
         </NavigationContainer>
       </SafeAreaProvider>

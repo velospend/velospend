@@ -12,6 +12,7 @@ import {
   setRecurringActive,
   updateRecurringItem,
 } from "../../database/queries/recurring";
+import { requestReminderPermission, syncReminders } from "../../services/reminders";
 import { useThemeStore } from "../../store/useThemeStore";
 import { useUserStore } from "../../store/useUserStore";
 import { Account, Category, HomeStackParamList, RecurringItem } from "../../types";
@@ -99,6 +100,9 @@ export default function AddRecurringScreen() {
     try {
       if (editing) updateRecurringItem(editing.id, data);
       else createRecurringItem({ ...data, userId: user!.id });
+      requestReminderPermission()
+        .catch(() => false)
+        .then(syncReminders);
       hapticSuccess();
       navigation.goBack();
     } catch (error) {
@@ -108,6 +112,7 @@ export default function AddRecurringScreen() {
 
   const handlePause = () => {
     setRecurringActive(editing!, !editing!.isActive);
+    syncReminders();
     navigation.goBack();
   };
 
@@ -122,6 +127,7 @@ export default function AddRecurringScreen() {
           style: "destructive",
           onPress: () => {
             deleteRecurringItem(editing!.id);
+            syncReminders();
             hapticDelete();
             navigation.goBack();
           },
