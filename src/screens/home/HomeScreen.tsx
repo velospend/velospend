@@ -348,7 +348,9 @@ function TransactionItem({ transaction, colors }: { transaction: TransactionWith
     style={{ color: COLORS.textPrimary }}
     numberOfLines={1}
   >
-    {transaction.categoryName || transaction.type}
+    {transaction.type === "self_transfer"
+      ? "Transfer"
+      : transaction.categoryName || transaction.type}
   </Text>
   {transaction.note && (
     <Text

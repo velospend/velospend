@@ -189,6 +189,15 @@ useEffect(() => {
     }
   };
 
+  // ─── Type change: categories and planners are type-specific, so clear them ──
+
+  const handleTypeChange = (newType: TransactionType) => {
+    if (newType === type) return;
+    setType(newType);
+    setSelectedCategory(null);
+    setSelectedPlanner(null);
+  };
+
   // ─── Save ──────────────────────────────────────────────────────────────────
 
   const handleSave = () => {
@@ -326,7 +335,7 @@ useEffect(() => {
             return (
               <TouchableOpacity
                 key={t.value}
-                onPress={() => setType(t.value)}
+                onPress={() => handleTypeChange(t.value)}
                 className="flex-1 py-2 rounded-xl items-center"
                 style={{
                   backgroundColor: isSelected
