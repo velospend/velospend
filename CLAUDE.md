@@ -16,7 +16,7 @@ npx expo install <pkg>   # add dependencies at SDK-compatible versions
 eas build --profile preview --platform android   # internal APK (profiles: development, preview, production)
 ```
 
-There is no linter. The tests cover only `src/utils/period.ts` (date rules) and `src/utils/totals.ts`, which must stay free of imports so Node can load them. Check screens by hand on iOS and Android.
+There is no linter. The tests cover only `period.ts` (date rules), `totals.ts`, `recurring.ts` (schedules) and `workbook.ts` (Excel sheets) in `src/utils`, which must stay free of runtime imports so Node can load them. Check screens by hand on iOS and Android.
 
 `runtimeVersion` follows the app version (`app.json`), so EAS updates only reach builds with the same `version`.
 
@@ -41,6 +41,12 @@ Settings are stored in AsyncStorage under `velospend_settings` (theme, currency 
 
 **Automatic planner**: for a new transaction, `AddTransactionScreen` selects the planner if exactly one covers the date and has money planned for the category. Linking adds a category to a planner at 0, so only `planned_amount > 0` counts. Accounts in another currency are skipped, because planners count in `DEFAULT_CURRENCY`. A planner the user picks or removes is left alone, and editing never changes it.
 
+**Recurring items** (`recurring_items`): nothing is ever added without a tap. An item stores only its first date and `settled_until`, the last date added or skipped; due and upcoming dates are computed in `src/utils/recurring.ts`. Use `useRecurring()` for Add, Edit first and Skip. A missed item shows once, however many dates passed.
+
+**Reminders** (`src/services/reminders.ts`): `syncReminders()` makes the scheduled notifications match the database. Call it after any change to recurring items. Import notification functions from `src/services/localNotifications.ts`, not `expo-notifications`, whose main entry crashes Expo Go on Android. Expo Go on Android still can't schedule reminders (it logs "Failed to schedule reminders"), so test them there in a real build.
+
+**Excel export** (`src/services/exportData.ts`): `buildSheets()` in `src/utils/workbook.ts` lays out every table. When a column is added to the schema, add it there too. `FILE_VERSION` marks the layout for a future import, so raise it if existing columns change. `xlsx` is installed from SheetJS's own site, because the npm copy is outdated.
+
 **Navigation** (`src/navigation/index.tsx`): four tabs (Home, Planners, Reports, Calculators), each with its own stack; param lists are in `src/types`. `MoreStackNavigator` is defined but not mounted: the More screens are reached through `HomeStack`, so register new ones there. Add and Edit routes share one component, which switches to edit mode when an id param is present.
 
 ## UI conventions
@@ -55,4 +61,4 @@ Settings are stored in AsyncStorage under `velospend_settings` (theme, currency 
 
 ## Unfinished pieces
 
-`RecurringRemindersScreen` is a placeholder and the `recurring_rules` table has no queries. `useAccountStore.ts` is an empty file. The investment screens are registered in `HomeStack`, but nothing links to `InvestmentsScreen`.
+`useAccountStore.ts` is an empty file. The investment screens are registered in `HomeStack`, but nothing links to `InvestmentsScreen`.
