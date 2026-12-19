@@ -5,7 +5,7 @@ import { DEFAULT_CURRENCY } from "../constants";
 import { getDatabase } from "../database/db";
 import { toStartDay } from "../utils/period";
 import { toDateKey } from "../utils/recurring";
-import { buildSheets, Cell, ExportData } from "../utils/workbook";
+import { buildSheets, Cell, ExportData, HIDDEN_COLUMNS } from "../utils/workbook";
 
 const SETTINGS_KEY = "velospend_settings";
 const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -24,6 +24,7 @@ const readData = async (userId: string): Promise<ExportData> => {
   const settings = JSON.parse((await AsyncStorage.getItem(SETTINGS_KEY)) ?? "{}");
   return {
     exportedAt: new Date(),
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     settings: {
       currency: settings.currency ?? DEFAULT_CURRENCY,
       monthStart: toStartDay(settings.monthStartDay),
@@ -78,7 +79,7 @@ const toFileBytes = (data: ExportData): Uint8Array => {
       const longest = rows.reduce((max, row) => Math.max(max, textLength(row[c] ?? null)), 0);
       return {
         wch: Math.min(longest + 2, MAX_COLUMN_WIDTH),
-        hidden: rows[0][c] === "ID", // for importing later
+        hidden: HIDDEN_COLUMNS.includes(rows[0][c] as string),
       };
     });
     XLSX.utils.book_append_sheet(workbook, sheet, name);

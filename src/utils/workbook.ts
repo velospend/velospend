@@ -15,6 +15,8 @@ type Row = Record<string, any>;
 
 export interface ExportData {
   exportedAt: Date;
+  /** Dates and times in the file are local to it. */
+  timeZone: string;
   settings: { currency: string; monthStart: number; theme: string };
   accounts: Row[];
   categories: Row[];
@@ -64,6 +66,9 @@ const label = (value: string | null): string | null => {
   return words[0].toUpperCase() + words.slice(1);
 };
 
+/** The last columns of every table: for importing later, not for reading. */
+export const HIDDEN_COLUMNS = ["Created at", "ID"];
+
 export const buildSheets = (data: ExportData): Sheet[] => {
   // Names can repeat, so rows refer to each other as "A1 · Bank".
   const refs = new Map<string, string>();
@@ -80,8 +85,8 @@ export const buildSheets = (data: ExportData): Sheet[] => {
   const table = (name: string, rows: Row[], columns: [string, (row: Row, index: number) => Cell][]): Sheet => ({
     name,
     rows: [
-      [...columns.map(([title]) => title), "ID"],
-      ...rows.map((row, index) => [...columns.map(([, read]) => read(row, index)), row.id]),
+      [...columns.map(([title]) => title), ...HIDDEN_COLUMNS],
+      ...rows.map((row, index) => [...columns.map(([, read]) => read(row, index)), row.created_at, row.id]),
     ],
   });
 
@@ -175,6 +180,7 @@ export const buildSheets = (data: ExportData): Sheet[] => {
       ["VeloSpend export", null],
       ["File version", FILE_VERSION],
       ["Exported on", toExcelDate(data.exportedAt)],
+      ["Time zone", data.timeZone],
       ["Currency", data.settings.currency],
       ["Month starts on", data.settings.monthStart],
       ["Theme", label(data.settings.theme)],

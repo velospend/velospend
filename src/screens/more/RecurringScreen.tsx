@@ -145,6 +145,7 @@ export default function RecurringScreen() {
             key={item.id}
             item={item}
             dueDate={dueDate}
+            onOpen={() => edit(item)}
             onAdd={() => add(item, dueDate)}
             onEditFirst={() => editFirst(item)}
             onSkip={() => skip(item, dueDate)}

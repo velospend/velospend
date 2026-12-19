@@ -8,10 +8,11 @@ const account = (id, name, is_active = 1) => ({ id, name, type: "credit_card", c
 const planner = (id) => ({ id, title: "Grocery", type: "expense", total_planned: 100, start_date: at(2026, 11, 10), end_date: at(2027, 0, 9, 23, 59), created_at });
 const txn = (id, extra = {}) => ({
   id, type: "expense", account_id: "a1", to_account_id: null, category_id: "c1", planner_id: null,
-  amount: 450, date_time: at(2026, 11, 19, 21, 45), note: "=1+1", description: null, is_archived: 0, ...extra,
+  amount: 450, date_time: at(2026, 11, 19, 21, 45), created_at, note: "=1+1", description: null, is_archived: 0, ...extra,
 });
 const data = {
   exportedAt: new Date(2026, 11, 20, 9),
+  timeZone: "Asia/Kolkata",
   settings: { currency: "INR", monthStart: 10, theme: "dark" },
   accounts: [account("a1", "Bank"), account("a2", "Old", 0)],
   categories: [{ id: "c1", name: "Food", type: "expense", icon: "food", color: "#fff", is_default: 1 }],
@@ -52,15 +53,19 @@ test("deleted accounts, transfers and archived transactions", () => {
 test("sheets and columns match the design", () => {
   assert.deepEqual(Object.keys(sheets), ["About", "Accounts", "Categories", "Transactions", "Planners", "Planner items", "Investments", "Investment entries", "Recurring"]);
   const headers = {
-    Accounts: "Ref, Name, Type, Currency, Starting amount, Current balance, Active, Created, ID",
-    Categories: "Ref, Name, Type, Icon, Color, Built-in, ID",
-    Transactions: "Ref, Date, Time, Type, Amount, Currency, Account, To account, Category, Planner, Note, Description, Archived, ID",
-    Planners: "Ref, Title, Type, Total planned, Start date, End date, ID",
-    "Planner items": "Planner, Category, Planned amount, Note, Description, ID",
-    Investments: "Ref, Name, Type, Total invested, Current value, One-time or recurring, Period, Note, ID",
-    "Investment entries": "Investment, Date, Time, Amount, Account name, Note, Description, ID",
-    Recurring: "Ref, Name, Type, Amount, Account, Category, Frequency, First date, Reminder time, Settled until, Active, Note, ID",
+    Accounts: "Ref, Name, Type, Currency, Starting amount, Current balance, Active, Created, Created at, ID",
+    Categories: "Ref, Name, Type, Icon, Color, Built-in, Created at, ID",
+    Transactions: "Ref, Date, Time, Type, Amount, Currency, Account, To account, Category, Planner, Note, Description, Archived, Created at, ID",
+    Planners: "Ref, Title, Type, Total planned, Start date, End date, Created at, ID",
+    "Planner items": "Planner, Category, Planned amount, Note, Description, Created at, ID",
+    Investments: "Ref, Name, Type, Total invested, Current value, One-time or recurring, Period, Note, Created at, ID",
+    "Investment entries": "Investment, Date, Time, Amount, Account name, Note, Description, Created at, ID",
+    Recurring: "Ref, Name, Type, Amount, Account, Category, Frequency, First date, Reminder time, Settled until, Active, Note, Created at, ID",
   };
   for (const [name, columns] of Object.entries(headers)) assert.equal(sheets[name][0].join(", "), columns);
   assert.ok(sheets.About.some((row) => row[0] === "Transactions" && row[1] === 2));
+});
+test("what an import needs to restore the exact moments", () => {
+  assert.equal(cell("Transactions", 1, "Created at"), created_at);
+  assert.deepEqual(sheets.About.find((row) => row[0] === "Time zone"), ["Time zone", "Asia/Kolkata"]);
 });

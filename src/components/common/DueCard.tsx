@@ -1,4 +1,4 @@
-import { Text, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { SHADOWS } from "../../constants";
 import { DueItem } from "../../hooks/useRecurring";
@@ -8,13 +8,15 @@ import { formatDateKey, toDateKey } from "../../utils/recurring";
 import PressableScale from "./PressableScale";
 
 interface DueCardProps extends DueItem {
+  /** Opens the item itself, to change or delete it. */
+  onOpen: () => void;
   onAdd: () => void;
   onEditFirst: () => void;
   onSkip: () => void;
 }
 
 /** A recurring item waiting for the user to add or skip it. */
-export default function DueCard({ item, dueDate, onAdd, onEditFirst, onSkip }: DueCardProps) {
+export default function DueCard({ item, dueDate, onOpen, onAdd, onEditFirst, onSkip }: DueCardProps) {
   const money = useMoney();
   const { colors: COLORS } = useThemeStore();
   const color = item.categoryColor ?? COLORS.primary;
@@ -41,7 +43,13 @@ export default function DueCard({ item, dueDate, onAdd, onEditFirst, onSkip }: D
       className="rounded-2xl p-4 mb-3"
       style={{ backgroundColor: COLORS.surface, ...SHADOWS.sm }}
     >
-      <View className="flex-row items-center mb-3">
+      <TouchableOpacity
+        className="flex-row items-center mb-3"
+        accessibilityRole="button"
+        accessibilityHint="Opens the recurring item"
+        activeOpacity={0.6}
+        onPress={onOpen}
+      >
         <View
           className="w-10 h-10 rounded-full items-center justify-center mr-3"
           style={{ backgroundColor: color + "20" }}
@@ -70,7 +78,8 @@ export default function DueCard({ item, dueDate, onAdd, onEditFirst, onSkip }: D
         >
           {money(item.amount, { currency: item.accountCurrency })}
         </Text>
-      </View>
+        <MaterialCommunityIcons name="chevron-right" size={18} color={COLORS.textMuted} />
+      </TouchableOpacity>
       <View className="flex-row" style={{ gap: 8 }}>
         {button("Skip", onSkip)}
         {button("Edit first", onEditFirst)}

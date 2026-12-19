@@ -155,6 +155,7 @@ const { isHidden, toggle } = usePrivacyStore();
                 key={item.id}
                 item={item}
                 dueDate={dueDate}
+                onOpen={() => navigation.navigate("EditRecurringScreen", { itemId: item.id })}
                 onAdd={() => add(item, dueDate)}
                 onEditFirst={() => editFirst(item)}
                 onSkip={() => skip(item, dueDate)}

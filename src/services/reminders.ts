@@ -53,25 +53,7 @@ const updateSchedule = async (): Promise<void> => {
     .sort((a, b) => a.at.getTime() - b.at.getTime())
     .slice(0, MAX_SCHEDULED);
 
-  if (reminders.length > 0) await createChannel();
-  for (const { id, at, item } of reminders) {
-    // Scheduling an identifier again replaces it, so its text stays up to date.
-    await Notifications.scheduleNotificationAsync({
-      identifier: id,
-      content: {
-        title: `${item.title} is due`,
-        body: isHidden
-          ? "Tap to add or skip it."
-          : `${formatMoney(item.amount, { currency: item.accountCurrency })} · Tap to add or skip it.`,
-      },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DATE,
-        date: at,
-        channelId: CHANNEL_ID,
-      },
-    });
-  }
-
+  // Clean up first, so that a failure to schedule can't leave an old reminder behind.
   const wanted = new Set(reminders.map(({ id }) => id));
   for (const { identifier } of await Notifications.getAllScheduledNotificationsAsync()) {
     if (isReminder(identifier) && !wanted.has(identifier)) {
@@ -90,6 +72,25 @@ const updateSchedule = async (): Promise<void> => {
     if (isReminder(request.identifier) && !due.has(request.identifier)) {
       await Notifications.dismissNotificationAsync(request.identifier);
     }
+  }
+
+  if (reminders.length > 0) await createChannel();
+  for (const { id, at, item } of reminders) {
+    // Scheduling an identifier again replaces it, so its text stays up to date.
+    await Notifications.scheduleNotificationAsync({
+      identifier: id,
+      content: {
+        title: `${item.title} is due`,
+        body: isHidden
+          ? "Tap to add or skip it."
+          : `${formatMoney(item.amount, { currency: item.accountCurrency })} · Tap to add or skip it.`,
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: at,
+        channelId: CHANNEL_ID,
+      },
+    });
   }
 };
 
