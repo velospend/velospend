@@ -341,10 +341,12 @@ const onRefresh = useCallback(() => {
         <EmptyTransactions
           colors={COLORS}
           monthName={usesMonth && !showAll ? monthName : undefined}
+          isFiltered={!!(selectedType || selectedAccountId || selectedCategoryId)}
           onShowAll={() => setShowAll(true)}
         />
       ) : (
         <FlatList
+          key={showAll ? "all" : monthStart} // each month starts at the top
           data={grouped}
           keyExtractor={(item) => item.title}
           contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
@@ -723,18 +725,20 @@ function FilterChip({ label, isSelected, onPress, colors }: { label: string; isS
 function EmptyTransactions({
   colors,
   monthName,
+  isFiltered,
   onShowAll,
 }: {
   colors: any;
   /** Set when only this month is being shown. */
   monthName?: string;
+  isFiltered: boolean;
   onShowAll: () => void;
 }) {
   return (
     <View className="flex-1 items-center justify-center py-20 px-5">
       <MaterialCommunityIcons name="receipt" size={56} color={colors.gray300} />
       <Text className="text-base font-semibold text-center mt-4" style={{ color: colors.textSecondary }}>
-        {monthName ? `No transactions in ${monthName}` : "No transactions found"}
+        {monthName ? `No ${isFiltered ? "matching " : ""}transactions in ${monthName}` : "No transactions found"}
       </Text>
       {monthName ? (
         <PressableScale
