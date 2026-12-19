@@ -1,3 +1,8 @@
+import appConfig from "../../app.json";
+
+/** Version shown in the app. Set it in app.json. */
+export const APP_VERSION = appConfig.expo.version;
+
 // ─── Colors ───────────────────────────────────────────────────────────────────
 
 export const COLORS = {

@@ -10,7 +10,7 @@ import {
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { COLORS, SHADOWS, CURRENCIES } from "../../constants";
+import { APP_VERSION, COLORS, SHADOWS, CURRENCIES } from "../../constants";
 import { archiveOldTransactions } from "../../database/queries/transactions";
 import { getDatabase } from "../../database/db";
 import { useUserStore } from "../../store/useUserStore";
@@ -397,7 +397,7 @@ export default function SettingsScreen() {
               </Text>
             </View>
             <Text className="text-sm" style={{ color: COLORS.textMuted }}>
-              v1.0.0
+              v{APP_VERSION}
             </Text>
           </View>
 

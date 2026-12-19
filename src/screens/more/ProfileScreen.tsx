@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { COLORS, SHADOWS } from "../../constants";
+import { APP_VERSION, COLORS, SHADOWS } from "../../constants";
 import { useThemeStore } from "../../store/useThemeStore";
 import { updateUser } from "../../database/queries/users";
 import { useUserStore } from "../../store/useUserStore";
@@ -343,7 +343,7 @@ export default function ProfileScreen() {
               <ProfileRow
                 icon="information"
                 label="App Version"
-                value="VeloSpend v1.0.0"
+                value={`VeloSpend v${APP_VERSION}`}
                 colors={COLORS}
               />
               <ProfileRow

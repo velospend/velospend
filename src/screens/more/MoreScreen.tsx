@@ -7,7 +7,7 @@ import {
 import { useNavigation } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { COLORS, SHADOWS } from "../../constants";
+import { APP_VERSION, COLORS, SHADOWS } from "../../constants";
 import { useThemeStore } from "../../store/useThemeStore";
 import { useUserStore } from "../../store/useUserStore";
 import { HomeStackParamList } from "../../types";
@@ -147,7 +147,7 @@ export default function MoreScreen() {
           className="text-center text-xs mt-2"
           style={{ color: COLORS.textMuted }}
         >
-          VeloSpend v1.0.0
+          VeloSpend v{APP_VERSION}
         </Text>
       </ScrollView>
     </View>
