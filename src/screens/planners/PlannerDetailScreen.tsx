@@ -4,9 +4,7 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  StatusBar,
   Alert,
-  Modal,
   TextInput,
 } from "react-native";
 import { useNavigation, useRoute, RouteProp, useFocusEffect } from "@react-navigation/native";
@@ -28,6 +26,11 @@ import { useUserStore } from "../../store/useUserStore";
 import { Planner, PlannerRecord, PlannerStackParamList } from "../../types";
 import ModalSelector, { ModalOption } from "../../components/common/ModalSelector";
 import uuid from "react-native-uuid";
+import { useMoney } from "../../hooks/useMoney";
+import ScreenHeader from "../../components/common/ScreenHeader";
+import { hapticDelete, hapticSuccess } from "../../utils/haptics";
+import BottomSheet from "../../components/common/BottomSheet";
+import PressableScale from "../../components/common/PressableScale";
 
 type DetailNavProp = StackNavigationProp<PlannerStackParamList, "PlannerDetailScreen">;
 type DetailRouteProp = RouteProp<PlannerStackParamList, "PlannerDetailScreen">;
@@ -40,6 +43,7 @@ interface RecordWithMeta extends PlannerRecord {
 }
 
 export default function PlannerDetailScreen() {
+  const money = useMoney();
   const navigation = useNavigation<DetailNavProp>();
   const route = useRoute<DetailRouteProp>();
   const { plannerId } = route.params;
@@ -148,6 +152,7 @@ export default function PlannerDetailScreen() {
           note: recordNote.trim() || undefined,
         });
       }
+      hapticSuccess();
       resetForm();
       setShowAddRecord(false);
       loadData();
@@ -177,6 +182,7 @@ export default function PlannerDetailScreen() {
           style: "destructive",
           onPress: () => {
             deletePlannerRecord(record.id);
+            hapticDelete();
             loadData();
           },
         },
@@ -188,34 +194,33 @@ export default function PlannerDetailScreen() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: COLORS.background }}>
-      <StatusBar barStyle="light-content" backgroundColor={typeColor} />
 
       {/* Header */}
-      <View
-        className="px-5 pt-14 pb-5"
-        style={{ backgroundColor: typeColor }}
+      <ScreenHeader
+        className="px-5 pb-3"
+        style={{ backgroundColor: COLORS.background }}
       >
         <View className="flex-row items-center justify-between">
-          <TouchableOpacity
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Go back"
             onPress={() => navigation.goBack()}
-            className="w-10 h-10 rounded-full items-center justify-center"
-            style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+            className="w-11 h-11 rounded-full items-center justify-center"
+            style={{ backgroundColor: COLORS.gray200 }}
           >
-            <MaterialCommunityIcons name="arrow-left" size={22} color="white" />
-          </TouchableOpacity>
-          <TouchableOpacity
+            <MaterialCommunityIcons name="arrow-left" size={22} color={COLORS.textPrimary} />
+          </PressableScale>
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Add budget record"
             onPress={() => setShowAddRecord(true)}
-            className="w-10 h-10 rounded-full items-center justify-center"
-            style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+            className="w-11 h-11 rounded-full items-center justify-center"
+            style={{ backgroundColor: COLORS.gray200 }}
           >
-            <MaterialCommunityIcons name="plus" size={22} color="white" />
-          </TouchableOpacity>
+            <MaterialCommunityIcons name="plus" size={22} color={COLORS.textPrimary} />
+          </PressableScale>
         </View>
 
         {/* Planner Info */}
         <View className="mt-3">
-          <Text className="text-white text-2xl font-bold">{planner.title}</Text>
-          <Text className="text-white text-xs opacity-70 mt-1">
+          <Text className="text-2xl font-bold" style={{ color: COLORS.textPrimary }}>{planner.title}</Text>
+          <Text className="text-xs mt-1" style={{ color: COLORS.textSecondary }}>
             {new Date(planner.startDate).toLocaleDateString("en-IN", {
               day: "numeric", month: "short",
             })}
@@ -229,36 +234,36 @@ export default function PlannerDetailScreen() {
         {/* Overall Progress */}
         <View
           className="mt-4 p-4 rounded-2xl"
-          style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
+          style={{ backgroundColor: COLORS.surface }}
         >
           <View className="flex-row justify-between mb-2">
-            <Text className="text-white text-sm opacity-80">
+            <Text className="text-sm" style={{ color: COLORS.textSecondary }}>
               {planner.type === "expense" ? "Total Spent" : "Total Earned"}
             </Text>
-            <Text className="text-white text-sm opacity-80">
-              Planned: ₹{totalPlanned.toLocaleString("en-IN")}
+            <Text style={{ color: COLORS.textSecondary, fontVariant: ["tabular-nums"] }} className="text-sm">
+              Planned: {money(totalPlanned)}
             </Text>
           </View>
-          <Text className="text-white text-3xl font-bold mb-2">
-            ₹{totalUsed.toLocaleString("en-IN")}
+          <Text style={{ color: COLORS.textPrimary, fontVariant: ["tabular-nums"] }} className="text-3xl font-bold mb-2">
+            {money(totalUsed)}
           </Text>
           <View
             className="h-2 rounded-full overflow-hidden"
-            style={{ backgroundColor: "rgba(255,255,255,0.3)" }}
+            style={{ backgroundColor: COLORS.gray200 }}
           >
             <View
               className="h-full rounded-full"
               style={{
                 width: `${overallPercent}%`,
-                backgroundColor: "white",
+                backgroundColor: typeColor,
               }}
             />
           </View>
-          <Text className="text-white text-xs opacity-80 mt-1 text-right">
+          <Text className="text-xs mt-1 text-right" style={{ color: COLORS.textSecondary }}>
             {overallPercent.toFixed(1)}% {planner.type === "expense" ? "used" : "achieved"}
           </Text>
         </View>
-      </View>
+      </ScreenHeader>
 
       {/* Records List */}
       <ScrollView
@@ -308,41 +313,15 @@ colors={COLORS}
       </ScrollView>
 
       {/* Add/Edit Record Modal */}
-      <Modal
-        visible={showAddRecord}
-        animationType="slide"
-        transparent
-        onRequestClose={() => {
+      <BottomSheet visible={showAddRecord} title={editingRecordId ? "Edit Budget Record" : "Add Budget Record"} onClose={() => {
           setShowAddRecord(false);
           resetForm();
-        }}
-      >
-        <View
-          className="flex-1 justify-end"
-          style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
-        >
-          <View
-            className="rounded-t-3xl p-5"
-            style={{ backgroundColor: COLORS.surface }}
-          >
-            {/* Handle */}
-            <View className="items-center mb-4">
-              <View
-                className="w-10 h-1 rounded-full"
-                style={{ backgroundColor: COLORS.gray300 }}
-              />
-            </View>
-
-            <Text
-              className="text-lg font-bold mb-4"
-              style={{ color: COLORS.textPrimary }}
-            >
-              {editingRecordId ? "Edit Budget Record" : "Add Budget Record"}
-            </Text>
+        }}>
+            <View className="px-5">
 
             {/* Category */}
             {!editingRecordId && (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={() => setShowCategoryModal(true)}
                 className="flex-row items-center rounded-xl px-3 py-3 mb-3"
                 style={{
@@ -426,7 +405,7 @@ colors={COLORS}
 
             {/* Buttons */}
             <View className="flex-row gap-3">
-              <TouchableOpacity
+              <PressableScale accessibilityRole="button"
                 onPress={() => {
                   setShowAddRecord(false);
                   resetForm();
@@ -444,23 +423,21 @@ colors={COLORS}
                 >
                   Cancel
                 </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </PressableScale>
+              <PressableScale accessibilityRole="button"
                 onPress={handleSaveRecord}
                 disabled={savingRecord}
                 className="flex-1 py-3 rounded-xl items-center"
-                style={{ backgroundColor: typeColor }}
+                style={{ backgroundColor: COLORS.primary }}
               >
                 <Text className="text-white text-sm font-bold">
                   {savingRecord ? "Saving..." : editingRecordId ? "Update" : "Add"}
                 </Text>
-              </TouchableOpacity>
+              </PressableScale>
             </View>
-          </View>
-        </View>
-      </Modal>
+            </View>
 
-      {/* Category Selector Modal */}
+      {/* Must stay inside the sheet: iOS can only open a second modal from within the first */}
       <ModalSelector
         visible={showCategoryModal}
         title="Select Category"
@@ -469,6 +446,7 @@ colors={COLORS}
         onSelect={(opt) => setSelectedCategoryId(opt.id)}
         onClose={() => setShowCategoryModal(false)}
       />
+      </BottomSheet>
     </View>
   );
 }
@@ -490,6 +468,7 @@ function PlannerRecordCard({
   onViewTransactions: () => void;
   colors: any;
 }) {
+  const money = useMoney();
   const percent = record.plannedAmount > 0
     ? Math.min((record.usedAmount / record.plannedAmount) * 100, 100)
     : 0;
@@ -501,8 +480,15 @@ function PlannerRecordCard({
   const remaining = record.plannedAmount - record.usedAmount;
 
   return (
-    <TouchableOpacity
+    <PressableScale accessibilityRole="button"
       onPress={onViewTransactions}
+      accessibilityActions={[
+        { name: "edit", label: "Edit" },
+        { name: "delete", label: "Delete" },
+      ]}
+      onAccessibilityAction={(e) =>
+        e.nativeEvent.actionName === "edit" ? onEdit() : onDelete()
+      }
       className="rounded-2xl p-4 mb-3"
       style={{ backgroundColor: colors.surface, ...SHADOWS.sm }}
     >
@@ -538,20 +524,20 @@ function PlannerRecordCard({
           </View>
         </View>
         <View className="flex-row gap-2">
-          <TouchableOpacity
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel={`Edit ${record.categoryName}`} hitSlop={4}
             onPress={onEdit}
-            className="w-7 h-7 rounded-full items-center justify-center"
+            className="w-9 h-9 rounded-full items-center justify-center"
             style={{ backgroundColor: colors.primary + "20" }}
           >
             <MaterialCommunityIcons name="pencil" size={14} color={colors.primary} />
-          </TouchableOpacity>
-          <TouchableOpacity
+          </PressableScale>
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel={`Delete ${record.categoryName}`} hitSlop={4}
             onPress={onDelete}
-            className="w-7 h-7 rounded-full items-center justify-center"
+            className="w-9 h-9 rounded-full items-center justify-center"
             style={{ backgroundColor: colors.error + "20" }}
           >
             <MaterialCommunityIcons name="trash-can" size={14} color={colors.error} />
-          </TouchableOpacity>
+          </PressableScale>
         </View>
       </View>
 
@@ -559,14 +545,14 @@ function PlannerRecordCard({
       <View className="flex-row justify-between mb-2">
         <Text className="text-xs" style={{ color: colors.textMuted }}>
           {plannerType === "expense" ? "Spent" : "Earned"}:{" "}
-          <Text className="font-bold" style={{ color: colors.textPrimary }}>
-            ₹{record.usedAmount.toLocaleString("en-IN")}
+          <Text className="font-bold" style={{ color: colors.textPrimary, fontVariant: ["tabular-nums"] }}>
+            {money(record.usedAmount)}
           </Text>
         </Text>
         <Text className="text-xs" style={{ color: colors.textMuted }}>
           Planned:{" "}
-          <Text className="font-bold" style={{ color: colors.textPrimary }}>
-            ₹{record.plannedAmount.toLocaleString("en-IN")}
+          <Text className="font-bold" style={{ color: colors.textPrimary, fontVariant: ["tabular-nums"] }}>
+            {money(record.plannedAmount)}
           </Text>
         </Text>
       </View>
@@ -589,10 +575,10 @@ function PlannerRecordCard({
         </Text>
         <Text className="text-xs" style={{ color: remaining >= 0 ? colors.income : colors.expense }}>
           {remaining >= 0
-            ? `₹${remaining.toLocaleString("en-IN")} remaining`
-            : `₹${Math.abs(remaining).toLocaleString("en-IN")} over budget`}
+            ? `${money(remaining)} remaining`
+            : `${money(Math.abs(remaining))} over budget`}
         </Text>
       </View>
-    </TouchableOpacity>
+    </PressableScale>
   );
 }

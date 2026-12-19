@@ -4,7 +4,6 @@ import {
   Text,
   TouchableOpacity,
   SectionList,
-  StatusBar,
   Alert,
 } from "react-native";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
@@ -15,10 +14,15 @@ import { useThemeStore } from "../../store/useThemeStore";
 import { getInvestmentsByUser, deleteInvestment } from "../../database/queries/investments";
 import { useUserStore } from "../../store/useUserStore";
 import { Investment, MoreStackParamList } from "../../types";
+import { useMoney } from "../../hooks/useMoney";
+import ScreenHeader from "../../components/common/ScreenHeader";
+import PressableScale from "../../components/common/PressableScale";
+import { hapticDelete } from "../../utils/haptics";
 
 type InvestmentsNavProp = StackNavigationProp<MoreStackParamList, "InvestmentsScreen">;
 
 export default function InvestmentsScreen() {
+  const money = useMoney();
   const navigation = useNavigation<InvestmentsNavProp>();
   const { colors: COLORS } = useThemeStore();
   const { user } = useUserStore();
@@ -68,6 +72,7 @@ export default function InvestmentsScreen() {
           style: "destructive",
           onPress: () => {
             deleteInvestment(investment.id);
+            hapticDelete();
             loadInvestments();
           },
         },
@@ -77,64 +82,63 @@ export default function InvestmentsScreen() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: COLORS.background }}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.investment} />
 
       {/* Header */}
-      <View
-        className="px-5 pt-14 pb-5"
-        style={{ backgroundColor: COLORS.investment }}
+      <ScreenHeader
+        className="px-5 pb-3"
+        style={{ backgroundColor: COLORS.background }}
       >
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center">
-            <TouchableOpacity
+            <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Go back"
               onPress={() => navigation.goBack()}
-              className="w-10 h-10 rounded-full items-center justify-center mr-3"
-              style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+              className="w-11 h-11 rounded-full items-center justify-center mr-3"
+              style={{ backgroundColor: COLORS.gray200 }}
             >
-              <MaterialCommunityIcons name="arrow-left" size={22} color="white" />
-            </TouchableOpacity>
-            <Text className="text-white text-xl font-bold">Investments</Text>
+              <MaterialCommunityIcons name="arrow-left" size={22} color={COLORS.textPrimary} />
+            </PressableScale>
+            <Text className="text-xl font-bold" style={{ color: COLORS.textPrimary }}>Investments</Text>
           </View>
-          <TouchableOpacity
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Add investment"
             onPress={() => navigation.navigate("AddInvestmentScreen")}
-            className="w-10 h-10 rounded-full items-center justify-center"
-            style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+            className="w-11 h-11 rounded-full items-center justify-center"
+            style={{ backgroundColor: COLORS.gray200 }}
           >
-            <MaterialCommunityIcons name="plus" size={22} color="white" />
-          </TouchableOpacity>
+            <MaterialCommunityIcons name="plus" size={22} color={COLORS.textPrimary} />
+          </PressableScale>
         </View>
 
         {/* Portfolio Summary */}
         <View
           className="mt-4 p-4 rounded-2xl"
-          style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
+          style={{ backgroundColor: COLORS.surface }}
         >
-          <Text className="text-white text-sm opacity-80 mb-1">
+          <Text className="text-sm mb-1" style={{ color: COLORS.textSecondary }}>
             Total Portfolio Value
           </Text>
-          <Text className="text-white text-3xl font-bold">
-            ₹{totalCurrentValue.toLocaleString("en-IN")}
+          <Text style={{ color: COLORS.textPrimary, fontVariant: ["tabular-nums"] }} className="text-3xl font-bold">
+            {money(totalCurrentValue)}
           </Text>
           <View className="flex-row items-center justify-between mt-2">
-            <Text className="text-white text-xs opacity-70">
-              Invested: ₹{totalInvested.toLocaleString("en-IN")}
+            <Text style={{ color: COLORS.textSecondary, fontVariant: ["tabular-nums"] }} className="text-xs">
+              Invested: {money(totalInvested)}
             </Text>
             <View
               className="flex-row items-center px-2 py-1 rounded-full"
-              style={{ backgroundColor: isPositive ? "rgba(46,204,113,0.3)" : "rgba(231,76,60,0.3)" }}
+              style={{ backgroundColor: (isPositive ? COLORS.income : COLORS.expense) + "20" }}
             >
               <MaterialCommunityIcons
                 name={isPositive ? "trending-up" : "trending-down"}
                 size={14}
-                color="white"
+                color={isPositive ? COLORS.income : COLORS.expense}
               />
-              <Text className="text-white text-xs font-bold ml-1">
-                {isPositive ? "+" : ""}₹{totalReturns.toLocaleString("en-IN")} ({returnsPercent}%)
+              <Text style={{ color: isPositive ? COLORS.income : COLORS.expense, fontVariant: ["tabular-nums"] }} className="text-xs font-bold ml-1">
+                {money(totalReturns, { signed: true })} ({returnsPercent}%)
               </Text>
             </View>
           </View>
         </View>
-      </View>
+      </ScreenHeader>
 
       {sections.length === 0 ? (
         <EmptyInvestments onAdd={() => navigation.navigate("AddInvestmentScreen")} />
@@ -195,6 +199,8 @@ function InvestmentCard({
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const { colors: COLORS } = useThemeStore();
+  const money = useMoney();
   const returns = investment.currentValue - investment.totalInvested;
   const returnsPercent = investment.totalInvested > 0
     ? ((returns / investment.totalInvested) * 100).toFixed(2)
@@ -202,8 +208,15 @@ function InvestmentCard({
   const isPositive = returns >= 0;
 
   return (
-    <TouchableOpacity
+    <PressableScale accessibilityRole="button"
       onPress={onPress}
+      accessibilityActions={[
+        { name: "edit", label: "Edit" },
+        { name: "delete", label: "Delete" },
+      ]}
+      onAccessibilityAction={(e) =>
+        e.nativeEvent.actionName === "edit" ? onEdit() : onDelete()
+      }
       className="rounded-2xl p-4 mb-3"
       style={{ backgroundColor: COLORS.surface, ...SHADOWS.sm }}
     >
@@ -245,20 +258,20 @@ function InvestmentCard({
           </View>
         </View>
         <View className="flex-row gap-2">
-          <TouchableOpacity
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel={`Edit ${investment.investmentName}`} hitSlop={4}
             onPress={onEdit}
-            className="w-7 h-7 rounded-full items-center justify-center"
+            className="w-9 h-9 rounded-full items-center justify-center"
             style={{ backgroundColor: COLORS.primary + "20" }}
           >
             <MaterialCommunityIcons name="pencil" size={14} color={COLORS.primary} />
-          </TouchableOpacity>
-          <TouchableOpacity
+          </PressableScale>
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel={`Delete ${investment.investmentName}`} hitSlop={4}
             onPress={onDelete}
-            className="w-7 h-7 rounded-full items-center justify-center"
+            className="w-9 h-9 rounded-full items-center justify-center"
             style={{ backgroundColor: COLORS.error + "20" }}
           >
             <MaterialCommunityIcons name="trash-can" size={14} color={COLORS.error} />
-          </TouchableOpacity>
+          </PressableScale>
         </View>
       </View>
 
@@ -269,14 +282,14 @@ function InvestmentCard({
       >
         <View className="flex-1">
           <Text className="text-xs" style={{ color: COLORS.textMuted }}>Invested</Text>
-          <Text className="text-sm font-bold mt-0.5" style={{ color: COLORS.textPrimary }}>
-            ₹{investment.totalInvested.toLocaleString("en-IN")}
+          <Text className="text-sm font-bold mt-0.5" style={{ color: COLORS.textPrimary, fontVariant: ["tabular-nums"] }}>
+            {money(investment.totalInvested)}
           </Text>
         </View>
         <View className="flex-1">
           <Text className="text-xs" style={{ color: COLORS.textMuted }}>Current Value</Text>
-          <Text className="text-sm font-bold mt-0.5" style={{ color: COLORS.textPrimary }}>
-            ₹{investment.currentValue.toLocaleString("en-IN")}
+          <Text className="text-sm font-bold mt-0.5" style={{ color: COLORS.textPrimary, fontVariant: ["tabular-nums"] }}>
+            {money(investment.currentValue)}
           </Text>
         </View>
         <View className="flex-1 items-end">
@@ -296,13 +309,14 @@ function InvestmentCard({
           </View>
         </View>
       </View>
-    </TouchableOpacity>
+    </PressableScale>
   );
 }
 
 // ─── Empty State ──────────────────────────────────────────────────────────────
 
 function EmptyInvestments({ onAdd }: { onAdd: () => void }) {
+  const { colors: COLORS } = useThemeStore();
   return (
     <View className="flex-1 items-center justify-center px-8">
       <MaterialCommunityIcons name="chart-line" size={64} color={COLORS.gray300} />
@@ -312,10 +326,10 @@ function EmptyInvestments({ onAdd }: { onAdd: () => void }) {
       <Text className="text-sm text-center mt-2 mb-6" style={{ color: COLORS.textMuted }}>
         Start tracking your investments and watch your portfolio grow
       </Text>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         onPress={onAdd}
         className="px-6 py-3 rounded-2xl"
-        style={{ backgroundColor: COLORS.investment }}
+        style={{ backgroundColor: COLORS.primary }}
       >
         <Text className="text-white font-bold">Add Investment</Text>
       </TouchableOpacity>

@@ -43,6 +43,7 @@ import {
   MoreStackParamList,
 } from "../types";
 import CurrencyScreen from "../screens/more/CurrencyScreen";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useThemeStore } from "../store/useThemeStore";
 
 const RootStack = createStackNavigator<RootStackParamList>();
@@ -138,19 +139,20 @@ function ReportsStackNavigator() {
 // ─── Bottom Tab Navigator ─────────────────────────────────────────────────────
 
 function MainApp() {
+  const insets = useSafeAreaInsets();
   const { colors: COLORS } = useThemeStore();
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: COLORS.primary,
-        tabBarInactiveTintColor: COLORS.gray400,
+        tabBarActiveTintColor: COLORS.link,
+        tabBarInactiveTintColor: COLORS.textMuted,
         tabBarStyle: {
           backgroundColor: COLORS.surface,
           borderTopColor: COLORS.border,
           borderTopWidth: 1,
-          height: 60,
-          paddingBottom: 8,
+          height: 56 + Math.max(insets.bottom, 8),
+          paddingBottom: Math.max(insets.bottom, 8),
           paddingTop: 8,
         },
         tabBarLabelStyle: {

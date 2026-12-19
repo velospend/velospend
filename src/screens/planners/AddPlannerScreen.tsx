@@ -8,7 +8,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Alert,
-  StatusBar,
 } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -18,10 +17,14 @@ import { useThemeStore } from "../../store/useThemeStore";
 import { createPlanner, updatePlanner, getPlannerById } from "../../database/queries/planners";
 import { useUserStore } from "../../store/useUserStore";
 import { PlannerType } from "../../types";
+import ScreenHeader from "../../components/common/ScreenHeader";
+import SegmentedControl, { Segment } from "../../components/common/SegmentedControl";
+import PressableScale from "../../components/common/PressableScale";
+import { hapticSuccess } from "../../utils/haptics";
 
-const PLANNER_TYPES: { label: string; value: PlannerType; color: string; icon: string }[] = [
-  { label: "Expense", value: "expense", color: COLORS.expense, icon: "arrow-up-circle" },
-  { label: "Income", value: "income", color: COLORS.income, icon: "arrow-down-circle" },
+const PLANNER_TYPES: Segment<PlannerType>[] = [
+  { label: "Expense", value: "expense", colorKey: "expense", icon: "arrow-up-circle" },
+  { label: "Income", value: "income", colorKey: "income", icon: "arrow-down-circle" },
 ];
 
 export default function AddPlannerScreen() {
@@ -46,7 +49,7 @@ export default function AddPlannerScreen() {
   const [showEndPicker, setShowEndPicker] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const activeColor = PLANNER_TYPES.find((t) => t.value === type)?.color || COLORS.primary;
+  const activeColor = COLORS[PLANNER_TYPES.find((t) => t.value === type)?.colorKey ?? "expense"];
 
   useEffect(() => {
     if (!isEditing) return;
@@ -93,6 +96,7 @@ export default function AddPlannerScreen() {
           endDate: endDate.toISOString(),
         });
       }
+      hapticSuccess();
       navigation.goBack();
     } catch (error) {
       Alert.alert("Error", "Could not save planner. Please try again.");
@@ -107,59 +111,34 @@ export default function AddPlannerScreen() {
       style={{ backgroundColor: COLORS.background }}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <StatusBar barStyle="light-content" backgroundColor={activeColor} />
 
       {/* Header */}
-      <View
-        className="px-5 pt-14 pb-5"
-        style={{ backgroundColor: activeColor }}
+      <ScreenHeader
+        className="px-5 pb-3"
+        style={{ backgroundColor: COLORS.background }}
       >
         <View className="flex-row items-center">
-          <TouchableOpacity
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Go back"
             onPress={() => navigation.goBack()}
-            className="w-10 h-10 rounded-full items-center justify-center mr-3"
-            style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+            className="w-11 h-11 rounded-full items-center justify-center mr-3"
+            style={{ backgroundColor: COLORS.gray200 }}
           >
-            <MaterialCommunityIcons name="arrow-left" size={22} color="white" />
-          </TouchableOpacity>
-          <Text className="text-white text-xl font-bold">
+            <MaterialCommunityIcons name="arrow-left" size={22} color={COLORS.textPrimary} />
+          </PressableScale>
+          <Text className="text-xl font-bold" style={{ color: COLORS.textPrimary }}>
             {isEditing ? "Edit Planner" : "Add Planner"}
           </Text>
         </View>
 
         {/* Type Selector */}
-        <View className="flex-row gap-3" style={{ marginTop: 6 }}>
-          {PLANNER_TYPES.map((t) => {
-            const isSelected = type === t.value;
-            return (
-              <TouchableOpacity
-                key={t.value}
-                onPress={() => setType(t.value)}
-                className="flex-1 flex-row items-center justify-center py-2.5 rounded-xl"
-                style={{
-                  backgroundColor: isSelected
-                    ? "rgba(255,255,255,0.3)"
-                    : "rgba(255,255,255,0.1)",
-                  borderWidth: isSelected ? 1.5 : 0,
-                  borderColor: "rgba(255,255,255,0.8)",
-                }}
-              >
-                <MaterialCommunityIcons
-                  name={t.icon as any}
-                  size={18}
-                  color="white"
-                />
-                <Text className="text-white text-sm font-bold">{t.label}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      </View>
+        <SegmentedControl options={PLANNER_TYPES} value={type} onChange={setType} />
+      </ScreenHeader>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
         {/* Title */}
         <SectionCard title="Planner Title" colors={COLORS}>
@@ -218,7 +197,7 @@ export default function AddPlannerScreen() {
         {/* Date Range */}
         <SectionCard title="Date Range" colors={COLORS}>
           <View className="flex-row gap-3">
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => setShowStartPicker(true)}
               className="flex-1 flex-row items-center rounded-xl px-3 py-3"
               style={{
@@ -244,7 +223,7 @@ export default function AddPlannerScreen() {
               </Text>
             </TouchableOpacity>
 
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => setShowEndPicker(true)}
               className="flex-1 flex-row items-center rounded-xl px-3 py-3"
               style={{
@@ -296,19 +275,19 @@ export default function AddPlannerScreen() {
         </SectionCard>
 
         {/* Save Button */}
-        <TouchableOpacity
+        <PressableScale accessibilityRole="button"
           onPress={handleSave}
           disabled={loading}
           className="mt-2 rounded-2xl py-4 items-center"
           style={{
-            backgroundColor: loading ? COLORS.gray300 : activeColor,
+            backgroundColor: loading ? COLORS.gray300 : COLORS.primary,
             ...SHADOWS.md,
           }}
         >
           <Text className="text-white text-base font-bold">
             {loading ? "Saving..." : isEditing ? "Update Planner" : "Create Planner"}
           </Text>
-        </TouchableOpacity>
+        </PressableScale>
       </ScrollView>
     </KeyboardAvoidingView>
   );

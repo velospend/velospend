@@ -5,7 +5,6 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  StatusBar,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
@@ -13,6 +12,9 @@ import { useNavigation } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { COLORS, SHADOWS } from "../../constants";
 import { useThemeStore } from "../../store/useThemeStore";
+import { formatMoney } from "../../utils";
+import ScreenHeader from "../../components/common/ScreenHeader";
+import PressableScale from "../../components/common/PressableScale";
 
 export default function SimpleInterestScreen() {
   const navigation = useNavigation();
@@ -49,7 +51,7 @@ export default function SimpleInterestScreen() {
     setResult(null);
   };
 
-  const color = "#3498DB";
+  const color = COLORS.transfer;
 
   return (
     <KeyboardAvoidingView
@@ -57,29 +59,29 @@ export default function SimpleInterestScreen() {
       style={{ backgroundColor: COLORS.background }}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <StatusBar barStyle="light-content" backgroundColor={color} />
 
       {/* Header */}
-      <View className="px-5 pt-14 pb-5" style={{ backgroundColor: color }}>
+      <ScreenHeader className="px-5 pb-3" style={{ backgroundColor: COLORS.background }}>
         <View className="flex-row items-center">
-          <TouchableOpacity
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Go back"
             onPress={() => navigation.goBack()}
-            className="w-10 h-10 rounded-full items-center justify-center mr-3"
-            style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+            className="w-11 h-11 rounded-full items-center justify-center mr-3"
+            style={{ backgroundColor: COLORS.gray200 }}
           >
-            <MaterialCommunityIcons name="arrow-left" size={22} color="white" />
-          </TouchableOpacity>
+            <MaterialCommunityIcons name="arrow-left" size={22} color={COLORS.textPrimary} />
+          </PressableScale>
           <View>
-            <Text className="text-white text-xl font-bold">Simple Interest</Text>
-            <Text className="text-white text-xs opacity-70">SI = (P × R × T) / 100</Text>
+            <Text className="text-xl font-bold" style={{ color: COLORS.textPrimary }}>Simple Interest</Text>
+            <Text className="text-xs" style={{ color: COLORS.textSecondary }}>SI = (P × R × T) / 100</Text>
           </View>
         </View>
-      </View>
+      </ScreenHeader>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
         {/* Result Card */}
         {result && (
@@ -90,20 +92,20 @@ export default function SimpleInterestScreen() {
             <Text className="text-sm font-semibold mb-1" style={{ color: COLORS.textSecondary }}>
               Total Amount
             </Text>
-            <Text className="text-4xl font-bold mb-3" style={{ color }}>
-              ₹{result.totalAmount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+            <Text className="text-4xl font-bold mb-3" style={{ color, fontVariant: ["tabular-nums"] }}>
+              {formatMoney(result.totalAmount)}
             </Text>
             <View className="flex-row gap-6">
               <View className="items-center">
                 <Text className="text-xs" style={{ color: COLORS.textMuted }}>Principal</Text>
-                <Text className="text-sm font-bold" style={{ color: COLORS.textPrimary }}>
-                  ₹{parseFloat(principal).toLocaleString("en-IN")}
+                <Text className="text-sm font-bold" style={{ color: COLORS.textPrimary, fontVariant: ["tabular-nums"] }}>
+                  {formatMoney(parseFloat(principal))}
                 </Text>
               </View>
               <View className="items-center">
                 <Text className="text-xs" style={{ color: COLORS.textMuted }}>Interest</Text>
-                <Text className="text-sm font-bold" style={{ color }}>
-                  ₹{result.interest.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                <Text className="text-sm font-bold" style={{ color, fontVariant: ["tabular-nums"] }}>
+                  {formatMoney(result.interest)}
                 </Text>
               </View>
             </View>
@@ -158,12 +160,12 @@ export default function SimpleInterestScreen() {
               style={{ backgroundColor: COLORS.gray100 }}
             >
               {(["years", "months"] as const).map((unit) => (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={unit}
                   onPress={() => setTimeUnit(unit)}
                   className="px-3 py-2 items-center justify-center"
                   style={{
-                    backgroundColor: timeUnit === unit ? color : "transparent",
+                    backgroundColor: timeUnit === unit ? COLORS.primary : "transparent",
                   }}
                 >
                   <Text
@@ -180,7 +182,7 @@ export default function SimpleInterestScreen() {
 
         {/* Buttons */}
         <View className="flex-row gap-3">
-          <TouchableOpacity
+          <PressableScale accessibilityRole="button"
             onPress={reset}
             className="flex-1 py-4 rounded-2xl items-center"
             style={{
@@ -192,14 +194,14 @@ export default function SimpleInterestScreen() {
             <Text className="text-sm font-bold" style={{ color: COLORS.textSecondary }}>
               Reset
             </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
+          </PressableScale>
+          <PressableScale accessibilityRole="button"
             onPress={calculate}
             className="flex-1 py-4 rounded-2xl items-center"
-            style={{ backgroundColor: color, ...SHADOWS.md }}
+            style={{ backgroundColor: COLORS.primary, ...SHADOWS.md }}
           >
             <Text className="text-white text-sm font-bold">Calculate</Text>
-          </TouchableOpacity>
+          </PressableScale>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

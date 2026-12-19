@@ -249,6 +249,7 @@ export type RootStackParamList = {
 
 export interface TransactionWithMeta extends Transaction {
   accountName: string;
+  accountCurrency?: string;
   categoryName: string;
   categoryIcon: string;
   categoryColor: string;

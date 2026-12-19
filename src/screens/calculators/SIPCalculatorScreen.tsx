@@ -3,9 +3,7 @@ import {
   View,
   Text,
   TextInput,
-  TouchableOpacity,
   ScrollView,
-  StatusBar,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
@@ -13,6 +11,9 @@ import { useNavigation } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { COLORS, SHADOWS } from "../../constants";
 import { useThemeStore } from "../../store/useThemeStore";
+import { formatMoney } from "../../utils";
+import ScreenHeader from "../../components/common/ScreenHeader";
+import PressableScale from "../../components/common/PressableScale";
 
 export default function SIPCalculatorScreen() {
   const navigation = useNavigation();
@@ -27,7 +28,7 @@ export default function SIPCalculatorScreen() {
     maturityAmount: number;
   } | null>(null);
 
-  const color = "#2ECC71";
+  const color = COLORS.income;
 
   const calculate = () => {
     const p = parseFloat(monthlyInvestment);
@@ -56,28 +57,28 @@ export default function SIPCalculatorScreen() {
       style={{ backgroundColor: COLORS.background }}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <StatusBar barStyle="light-content" backgroundColor={color} />
 
-      <View className="px-5 pt-14 pb-5" style={{ backgroundColor: color }}>
+      <ScreenHeader className="px-5 pb-3" style={{ backgroundColor: COLORS.background }}>
         <View className="flex-row items-center">
-          <TouchableOpacity
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Go back"
             onPress={() => navigation.goBack()}
-            className="w-10 h-10 rounded-full items-center justify-center mr-3"
-            style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+            className="w-11 h-11 rounded-full items-center justify-center mr-3"
+            style={{ backgroundColor: COLORS.gray200 }}
           >
-            <MaterialCommunityIcons name="arrow-left" size={22} color="white" />
-          </TouchableOpacity>
+            <MaterialCommunityIcons name="arrow-left" size={22} color={COLORS.textPrimary} />
+          </PressableScale>
           <View>
-            <Text className="text-white text-xl font-bold">SIP Calculator</Text>
-            <Text className="text-white text-xs opacity-70">Systematic Investment Plan</Text>
+            <Text className="text-xl font-bold" style={{ color: COLORS.textPrimary }}>SIP Calculator</Text>
+            <Text className="text-xs" style={{ color: COLORS.textSecondary }}>Systematic Investment Plan</Text>
           </View>
         </View>
-      </View>
+      </ScreenHeader>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
         {/* Result */}
         {result && (
@@ -88,23 +89,23 @@ export default function SIPCalculatorScreen() {
             <Text className="text-sm font-semibold mb-1 text-center" style={{ color: COLORS.textSecondary }}>
               Maturity Amount
             </Text>
-            <Text className="text-4xl font-bold mb-4 text-center" style={{ color }}>
-              ₹{result.maturityAmount.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
+            <Text className="text-4xl font-bold mb-4 text-center" style={{ color, fontVariant: ["tabular-nums"] }}>
+              {formatMoney(result.maturityAmount, { maximumFractionDigits: 0 })}
             </Text>
             <View
               className="rounded-xl p-3"
-              style={{ backgroundColor: "rgba(255,255,255,0.6)" }}
+              style={{ backgroundColor: COLORS.surface }}
             >
               <View className="flex-row justify-between mb-2">
                 <Text className="text-sm" style={{ color: COLORS.textSecondary }}>Total Invested</Text>
-                <Text className="text-sm font-bold" style={{ color: COLORS.textPrimary }}>
-                  ₹{result.totalInvested.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
+                <Text className="text-sm font-bold" style={{ color: COLORS.textPrimary, fontVariant: ["tabular-nums"] }}>
+                  {formatMoney(result.totalInvested, { maximumFractionDigits: 0 })}
                 </Text>
               </View>
               <View className="flex-row justify-between mb-2">
                 <Text className="text-sm" style={{ color: COLORS.textSecondary }}>Total Returns</Text>
-                <Text className="text-sm font-bold" style={{ color }}>
-                  ₹{result.totalReturns.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
+                <Text className="text-sm font-bold" style={{ color, fontVariant: ["tabular-nums"] }}>
+                  {formatMoney(result.totalReturns, { maximumFractionDigits: 0 })}
                 </Text>
               </View>
               <View
@@ -131,20 +132,20 @@ export default function SIPCalculatorScreen() {
         </View>
 
         <View className="flex-row gap-3">
-          <TouchableOpacity
+          <PressableScale accessibilityRole="button"
             onPress={reset}
             className="flex-1 py-4 rounded-2xl items-center"
             style={{ backgroundColor: COLORS.gray100, borderWidth: 1, borderColor: COLORS.border }}
           >
             <Text className="text-sm font-bold" style={{ color: COLORS.textSecondary }}>Reset</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
+          </PressableScale>
+          <PressableScale accessibilityRole="button"
             onPress={calculate}
             className="flex-1 py-4 rounded-2xl items-center"
-            style={{ backgroundColor: color, ...SHADOWS.md }}
+            style={{ backgroundColor: COLORS.primary, ...SHADOWS.md }}
           >
             <Text className="text-white text-sm font-bold">Calculate</Text>
-          </TouchableOpacity>
+          </PressableScale>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

@@ -8,7 +8,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Alert,
-  StatusBar,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -27,20 +26,22 @@ import { getDatabase } from "../../database/db";
 import uuid from "react-native-uuid";
 import { useRoute } from "@react-navigation/native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { useMoney } from "../../hooks/useMoney";
+import { getCurrencySymbol } from "../../utils";
+import ScreenHeader from "../../components/common/ScreenHeader";
+import SegmentedControl, { Segment } from "../../components/common/SegmentedControl";
+import PressableScale from "../../components/common/PressableScale";
+import { hapticSuccess } from "../../utils/haptics";
 
-const TRANSACTION_TYPES: {
-  value: TransactionType;
-  label: string;
-  color: string;
-  icon: string;
-}[] = [
-  { value: "expense", label: "Expense", color: COLORS.expense, icon: "arrow-up-circle" },
-  { value: "income", label: "Income", color: COLORS.income, icon: "arrow-down-circle" },
-  { value: "investment", label: "Investment", color: COLORS.investment, icon: "trending-up" },
-  { value: "self_transfer", label: "Transfer", color: COLORS.transfer, icon: "swap-horizontal" },
+const TRANSACTION_TYPES: Segment<TransactionType>[] = [
+  { value: "expense", label: "Expense", colorKey: "expense", icon: "arrow-up-circle" },
+  { value: "income", label: "Income", colorKey: "income", icon: "arrow-down-circle" },
+  { value: "investment", label: "Investment", colorKey: "investment", icon: "trending-up" },
+  { value: "self_transfer", label: "Transfer", colorKey: "transfer", icon: "swap-horizontal" },
 ];
 
 export default function AddTransactionScreen() {
+  const money = useMoney();
   const navigation = useNavigation();
   const route = useRoute();
   const { colors: COLORS } = useThemeStore();
@@ -83,8 +84,11 @@ export default function AddTransactionScreen() {
 
   const [loading, setLoading] = useState(false);
 
+  const isPickerOpen =
+    showAccountModal || showToAccountModal || showCategoryModal || showPlannerModal;
+
   // ─── Active theme color based on type ─────────────────────────────────────
-  const activeColor = TRANSACTION_TYPES.find((t) => t.value === type)?.color || COLORS.primary;
+  const activeColor = COLORS[TRANSACTION_TYPES.find((t) => t.value === type)?.colorKey ?? "expense"];
 
   useEffect(() => {
     if (!user) return;
@@ -149,7 +153,7 @@ useEffect(() => {
   const accountOptions: ModalOption[] = accounts.map((acc) => ({
     id: acc.id,
     label: acc.name,
-    subtitle: `₹${acc.currentBalance.toLocaleString("en-IN")} · ${acc.type.replace("_", " ")}`,
+    subtitle: `${money(acc.currentBalance, { currency: acc.currency })} · ${acc.type.replace("_", " ")}`,
     icon: "bank",
     color: COLORS.primary,
   }));
@@ -166,7 +170,7 @@ useEffect(() => {
   .map((p) => ({
     id: p.id,
     label: p.title,
-    subtitle: `${p.type} · ₹${p.totalPlanned.toLocaleString("en-IN")}`,
+    subtitle: `${p.type} · ${money(p.totalPlanned)}`,
     icon: "clipboard-list",
     color: COLORS.primary,
   }));
@@ -281,6 +285,7 @@ useEffect(() => {
 }
 
     loadAccounts();
+    hapticSuccess();
     navigation.goBack();
   } catch (error) {
     Alert.alert("Error", "Could not save transaction. Please try again.");
@@ -306,58 +311,30 @@ useEffect(() => {
   // showsVerticalScrollIndicator={false}
   //     >
   <View style={{ flex: 1, backgroundColor: COLORS.background }}>
-      <StatusBar barStyle="light-content" backgroundColor={activeColor} />
 
       {/* Header */}
-      <View
-        className="px-5 pt-14 pb-5"
-        style={{ backgroundColor: activeColor }}
+      <ScreenHeader
+        className="px-5 pb-3"
+        style={{ backgroundColor: COLORS.background }}
       >
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center">
-            <TouchableOpacity
+            <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Go back"
               onPress={() => navigation.goBack()}
-              className="w-10 h-10 rounded-full items-center justify-center mr-3"
-              style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+              className="w-11 h-11 rounded-full items-center justify-center mr-3"
+              style={{ backgroundColor: COLORS.gray200 }}
             >
-              <MaterialCommunityIcons name="arrow-left" size={22} color="white" />
-            </TouchableOpacity>
-            <Text className="text-white text-xl font-bold">
+              <MaterialCommunityIcons name="arrow-left" size={22} color={COLORS.textPrimary} />
+            </PressableScale>
+            <Text className="text-xl font-bold" style={{ color: COLORS.textPrimary }}>
   {isEditing ? "Edit Transaction" : "Add Transaction"}
 </Text>
           </View>
         </View>
 
         {/* Type Selector */}
-        <View className="flex-row gap-1" style={{ marginTop: 6 }}>
-          {TRANSACTION_TYPES.map((t) => {
-            const isSelected = type === t.value;
-            return (
-              <TouchableOpacity
-                key={t.value}
-                onPress={() => handleTypeChange(t.value)}
-                className="flex-1 py-2 rounded-xl items-center"
-                style={{
-                  backgroundColor: isSelected
-                    ? "rgba(255,255,255,0.3)"
-                    : "rgba(255,255,255,0.1)",
-                  borderWidth: isSelected ? 1.5 : 0,
-                  borderColor: "rgba(255,255,255,0.8)",
-                }}
-              >
-                <MaterialCommunityIcons
-                  name={t.icon as any}
-                  size={18}
-                  color="white"
-                />
-                <Text className="text-white text-xs font-semibold mt-0.5">
-                  {t.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      </View>
+        <SegmentedControl options={TRANSACTION_TYPES} value={type} onChange={handleTypeChange} />
+      </ScreenHeader>
 
       {/* <ScrollView
         showsVerticalScrollIndicator={false}
@@ -369,15 +346,154 @@ useEffect(() => {
     style={{ flex: 1 }}
     contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
     keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
     enableOnAndroid={true}
-    enableAutomaticScroll={true}
+    // A picker's search box is not part of this form, so don't scroll to it
+    enableAutomaticScroll={!isPickerOpen}
     extraScrollHeight={20}
     showsVerticalScrollIndicator={false}
   >
+        {/* Amount */}
+        <View className="flex-row items-center justify-center mt-2 mb-6">
+          <Text className="text-3xl font-bold" style={{ color: activeColor }}>
+            {getCurrencySymbol(selectedAccount?.currency)}
+          </Text>
+          <TextInput
+            accessibilityLabel="Amount"
+            value={amount}
+            onChangeText={setAmount}
+            placeholder="0.00"
+            placeholderTextColor={COLORS.gray400}
+            keyboardType="decimal-pad"
+            className="px-2 font-bold"
+            // Fixed height: iOS can clip the placeholder when it sizes itself
+            style={{ color: activeColor, fontSize: 44, height: 64, paddingVertical: 0, minWidth: 130, fontVariant: ["tabular-nums"] }}
+          />
+        </View>
+
+        {/* From Account */}
+        <SectionCard title={type === "self_transfer" ? "From Account" : "Account"} colors={COLORS}>
+          <TouchableOpacity accessibilityRole="button"
+            onPress={() => setShowAccountModal(true)}
+            className="flex-row items-center rounded-xl px-3 py-3"
+            style={{
+              backgroundColor: COLORS.gray100,
+              borderWidth: 1,
+              borderColor: selectedAccount ? activeColor : COLORS.border,
+            }}
+          >
+            <MaterialCommunityIcons
+              name="bank-outline"
+              size={20}
+              color={selectedAccount ? activeColor : COLORS.gray400}
+            />
+            <Text
+              className="flex-1 text-sm ml-2 font-semibold"
+              style={{
+                color: selectedAccount ? COLORS.textPrimary : COLORS.textMuted,
+              }}
+            >
+              {selectedAccount ? selectedAccount.name : "Select account..."}
+            </Text>
+            <MaterialCommunityIcons
+              name="chevron-down"
+              size={20}
+              color={COLORS.gray400}
+            />
+          </TouchableOpacity>
+        </SectionCard>
+
+        {/* To Account — only for self transfer */}
+        {type === "self_transfer" && (
+          <SectionCard title="To Account" colors={COLORS}>
+            <TouchableOpacity accessibilityRole="button"
+              onPress={() => setShowToAccountModal(true)}
+              className="flex-row items-center rounded-xl px-3 py-3"
+              style={{
+                backgroundColor: COLORS.gray100,
+                borderWidth: 1,
+                borderColor: selectedToAccount ? activeColor : COLORS.border,
+              }}
+            >
+              <MaterialCommunityIcons
+                name="bank-outline"
+                size={20}
+                color={selectedToAccount ? activeColor : COLORS.gray400}
+              />
+              <Text
+                className="flex-1 text-sm ml-2 font-semibold"
+                style={{
+                  color: selectedToAccount
+                    ? COLORS.textPrimary
+                    : COLORS.textMuted,
+                }}
+              >
+                {selectedToAccount
+                  ? selectedToAccount.name
+                  : "Select account..."}
+              </Text>
+              <MaterialCommunityIcons
+                name="chevron-down"
+                size={20}
+                color={COLORS.gray400}
+              />
+            </TouchableOpacity>
+          </SectionCard>
+        )}
+
+        {/* Category — hidden for self transfer */}
+        {type !== "self_transfer" && (
+          <SectionCard title="Category" colors={COLORS}>
+            <TouchableOpacity accessibilityRole="button"
+              onPress={() => setShowCategoryModal(true)}
+              className="flex-row items-center rounded-xl px-3 py-3"
+              style={{
+                backgroundColor: COLORS.gray100,
+                borderWidth: 1,
+                borderColor: selectedCategory ? activeColor : COLORS.border,
+              }}
+            >
+              {selectedCategory ? (
+                <View
+                  className="w-6 h-6 rounded-full items-center justify-center mr-2"
+                  style={{ backgroundColor: selectedCategory.color + "30" }}
+                >
+                  <MaterialCommunityIcons
+                    name={selectedCategory.icon as any}
+                    size={14}
+                    color={selectedCategory.color}
+                  />
+                </View>
+              ) : (
+                <MaterialCommunityIcons
+                  name="tag-outline"
+                  size={20}
+                  color={COLORS.gray400}
+                />
+              )}
+              <Text
+                className="flex-1 text-sm ml-1 font-semibold"
+                style={{
+                  color: selectedCategory
+                    ? COLORS.textPrimary
+                    : COLORS.textMuted,
+                }}
+              >
+                {selectedCategory ? selectedCategory.name : "Select category..."}
+              </Text>
+              <MaterialCommunityIcons
+                name="chevron-down"
+                size={20}
+                color={COLORS.gray400}
+              />
+            </TouchableOpacity>
+          </SectionCard>
+        )}
+
         {/* Date & Time */}
         <SectionCard title="Date & Time" colors={COLORS}>
           <View className="flex-row gap-3">
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => setShowDatePicker(true)}
               className="flex-1 flex-row items-center rounded-xl px-3 py-3"
               style={{
@@ -403,7 +519,7 @@ useEffect(() => {
               </Text>
             </TouchableOpacity>
 
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => setShowTimePicker(true)}
               className="flex-1 flex-row items-center rounded-xl px-3 py-3"
               style={{
@@ -463,157 +579,10 @@ useEffect(() => {
           )}
         </SectionCard>
 
-        {/* Amount */}
-        <SectionCard title="Amount" colors={COLORS}>
-          <View
-            className="flex-row items-center rounded-xl px-3"
-            style={{
-              backgroundColor: COLORS.gray100,
-              borderWidth: 1,
-              borderColor: COLORS.border,
-            }}
-          >
-            <Text
-              className="text-xl font-bold mr-1"
-              style={{ color: activeColor }}
-            >
-              ₹
-            </Text>
-            <TextInput
-              value={amount}
-              onChangeText={setAmount}
-              placeholder="0.00"
-              placeholderTextColor={COLORS.textMuted}
-              keyboardType="decimal-pad"
-              className="flex-1 py-3 px-2 text-xl font-bold"
-              style={{ color: COLORS.textPrimary }}
-            />
-          </View>
-        </SectionCard>
-
-        {/* From Account */}
-        <SectionCard title={type === "self_transfer" ? "From Account" : "Account"} colors={COLORS}>
-          <TouchableOpacity
-            onPress={() => setShowAccountModal(true)}
-            className="flex-row items-center rounded-xl px-3 py-3"
-            style={{
-              backgroundColor: COLORS.gray100,
-              borderWidth: 1,
-              borderColor: selectedAccount ? activeColor : COLORS.border,
-            }}
-          >
-            <MaterialCommunityIcons
-              name="bank-outline"
-              size={20}
-              color={selectedAccount ? activeColor : COLORS.gray400}
-            />
-            <Text
-              className="flex-1 text-sm ml-2 font-semibold"
-              style={{
-                color: selectedAccount ? COLORS.textPrimary : COLORS.textMuted,
-              }}
-            >
-              {selectedAccount ? selectedAccount.name : "Select account..."}
-            </Text>
-            <MaterialCommunityIcons
-              name="chevron-down"
-              size={20}
-              color={COLORS.gray400}
-            />
-          </TouchableOpacity>
-        </SectionCard>
-
-        {/* To Account — only for self transfer */}
-        {type === "self_transfer" && (
-          <SectionCard title="To Account" colors={COLORS}>
-            <TouchableOpacity
-              onPress={() => setShowToAccountModal(true)}
-              className="flex-row items-center rounded-xl px-3 py-3"
-              style={{
-                backgroundColor: COLORS.gray100,
-                borderWidth: 1,
-                borderColor: selectedToAccount ? activeColor : COLORS.border,
-              }}
-            >
-              <MaterialCommunityIcons
-                name="bank-outline"
-                size={20}
-                color={selectedToAccount ? activeColor : COLORS.gray400}
-              />
-              <Text
-                className="flex-1 text-sm ml-2 font-semibold"
-                style={{
-                  color: selectedToAccount
-                    ? COLORS.textPrimary
-                    : COLORS.textMuted,
-                }}
-              >
-                {selectedToAccount
-                  ? selectedToAccount.name
-                  : "Select account..."}
-              </Text>
-              <MaterialCommunityIcons
-                name="chevron-down"
-                size={20}
-                color={COLORS.gray400}
-              />
-            </TouchableOpacity>
-          </SectionCard>
-        )}
-
-        {/* Category — hidden for self transfer */}
-        {type !== "self_transfer" && (
-          <SectionCard title="Category" colors={COLORS}>
-            <TouchableOpacity
-              onPress={() => setShowCategoryModal(true)}
-              className="flex-row items-center rounded-xl px-3 py-3"
-              style={{
-                backgroundColor: COLORS.gray100,
-                borderWidth: 1,
-                borderColor: selectedCategory ? activeColor : COLORS.border,
-              }}
-            >
-              {selectedCategory ? (
-                <View
-                  className="w-6 h-6 rounded-full items-center justify-center mr-2"
-                  style={{ backgroundColor: selectedCategory.color + "30" }}
-                >
-                  <MaterialCommunityIcons
-                    name={selectedCategory.icon as any}
-                    size={14}
-                    color={selectedCategory.color}
-                  />
-                </View>
-              ) : (
-                <MaterialCommunityIcons
-                  name="tag-outline"
-                  size={20}
-                  color={COLORS.gray400}
-                />
-              )}
-              <Text
-                className="flex-1 text-sm ml-1 font-semibold"
-                style={{
-                  color: selectedCategory
-                    ? COLORS.textPrimary
-                    : COLORS.textMuted,
-                }}
-              >
-                {selectedCategory ? selectedCategory.name : "Select category..."}
-              </Text>
-              <MaterialCommunityIcons
-                name="chevron-down"
-                size={20}
-                color={COLORS.gray400}
-              />
-            </TouchableOpacity>
-          </SectionCard>
-        )}
-
         {/* Planner — only for expense and income */}
         {(type === "expense" || type === "income") && (
           <SectionCard title="Link to Planner (Optional)" colors={COLORS}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => setShowPlannerModal(true)}
               className="flex-row items-center rounded-xl px-3 py-3"
               style={{
@@ -639,7 +608,7 @@ useEffect(() => {
               </Text>
               <View className="flex-row items-center gap-2">
                 {selectedPlanner && (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Remove planner" hitSlop={12}
                     onPress={() => setSelectedPlanner(null)}
                   >
                     <MaterialCommunityIcons
@@ -696,19 +665,19 @@ useEffect(() => {
         </SectionCard>
 
         {/* Save Button */}
-        <TouchableOpacity
+        <PressableScale accessibilityRole="button"
           onPress={handleSave}
           disabled={loading}
           className="mt-2 rounded-2xl py-4 items-center"
           style={{
-            backgroundColor: loading ? COLORS.gray300 : activeColor,
+            backgroundColor: loading ? COLORS.gray300 : COLORS.primary,
             ...SHADOWS.md,
           }}
         >
           <Text className="text-white text-base font-bold">
   {loading ? "Saving..." : isEditing ? "Update Transaction" : "Save Transaction"}
 </Text>
-        </TouchableOpacity>
+        </PressableScale>
       </KeyboardAwareScrollView>
       {/* </ScrollView> */}
 

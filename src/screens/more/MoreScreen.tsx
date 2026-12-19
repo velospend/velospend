@@ -3,7 +3,6 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  StatusBar,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
@@ -12,6 +11,8 @@ import { COLORS, SHADOWS } from "../../constants";
 import { useThemeStore } from "../../store/useThemeStore";
 import { useUserStore } from "../../store/useUserStore";
 import { HomeStackParamList } from "../../types";
+import ScreenHeader from "../../components/common/ScreenHeader";
+import PressableScale from "../../components/common/PressableScale";
 
 type MoreNavProp = StackNavigationProp<HomeStackParamList, "MoreScreen">;
 
@@ -49,45 +50,44 @@ export default function MoreScreen() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: COLORS.background }}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
 
       {/* Header */}
-      <View
-        className="px-5 pt-14 pb-5"
-        style={{ backgroundColor: COLORS.primary }}
+      <ScreenHeader
+        className="px-5 pb-3"
+        style={{ backgroundColor: COLORS.background }}
       >
         <View className="flex-row items-center">
-          <TouchableOpacity
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Go back"
             onPress={() => navigation.goBack()}
-            className="w-10 h-10 rounded-full items-center justify-center mr-3"
-            style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+            className="w-11 h-11 rounded-full items-center justify-center mr-3"
+            style={{ backgroundColor: COLORS.gray200 }}
           >
-            <MaterialCommunityIcons name="arrow-left" size={22} color="white" />
-          </TouchableOpacity>
-          <Text className="text-white text-xl font-bold">More</Text>
+            <MaterialCommunityIcons name="arrow-left" size={22} color={COLORS.textPrimary} />
+          </PressableScale>
+          <Text className="text-xl font-bold" style={{ color: COLORS.textPrimary }}>More</Text>
         </View>
 
         {/* User Info */}
         <View
           className="flex-row items-center mt-4 p-4 rounded-2xl"
-          style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
+          style={{ backgroundColor: COLORS.surface }}
         >
           <View
             className="w-12 h-12 rounded-full items-center justify-center mr-3"
-            style={{ backgroundColor: "rgba(255,255,255,0.3)" }}
+            style={{ backgroundColor: COLORS.gray200 }}
           >
-            <MaterialCommunityIcons name="account" size={26} color="white" />
+            <MaterialCommunityIcons name="account" size={26} color={COLORS.textPrimary} />
           </View>
           <View>
-            <Text className="text-white text-base font-bold">
+            <Text className="text-base font-bold" style={{ color: COLORS.textPrimary }}>
               {user?.name || "Guest"}
             </Text>
-            <Text className="text-white text-xs opacity-70">
+            <Text className="text-xs" style={{ color: COLORS.textSecondary }}>
               {user?.email || "Tap Profile to update your info"}
             </Text>
           </View>
         </View>
-      </View>
+      </ScreenHeader>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -106,7 +106,7 @@ export default function MoreScreen() {
               style={{ backgroundColor: COLORS.surface, ...SHADOWS.sm }}
             >
               {section.items.map((item, index) => (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={item.id}
                   onPress={() => navigation.navigate(item.screen as any)}
                   className="flex-row items-center px-4 py-4"

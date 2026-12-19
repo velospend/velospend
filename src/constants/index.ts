@@ -2,7 +2,7 @@
 
 export const COLORS = {
   // Primary
-  primary: "#6C63FF",        // main purple — VeloSpend brand color
+  primary: "#6058F5",        // main purple — VeloSpend brand color
   primaryLight: "#8B85FF",
   primaryDark: "#4B44CC",
 
@@ -10,10 +10,10 @@ export const COLORS = {
   accent: "#FF6584",         // pink accent for highlights
 
   // Semantic
-  income: "#2ECC71",         // green — income
-  expense: "#E74C3C",        // red — expense
-  investment: "#F39C12",     // orange — investment
-  transfer: "#3498DB",       // blue — self transfer
+  income: "#1B7F46",         // green — income
+  expense: "#C0392B",        // red — expense
+  investment: "#B45309",     // orange — investment
+  transfer: "#2471A3",       // blue — self transfer
 
   // Neutrals
   background: "#F8F9FE",     // app background
@@ -22,15 +22,16 @@ export const COLORS = {
 
   // Text
   textPrimary: "#1A1A2E",    // headings, main text
-  textSecondary: "#6B7280",  // subtitles, labels
-  textMuted: "#9CA3AF",      // placeholder, hints
+  textSecondary: "#4B5563",  // subtitles, labels
+  textMuted: "#5F6673",      // placeholder, hints
   textWhite: "#FFFFFF",
+  link: "#6058F5",           // tappable text
 
   // Status
-  success: "#2ECC71",
-  error: "#E74C3C",
-  warning: "#F39C12",
-  info: "#3498DB",
+  success: "#1B7F46",
+  error: "#C0392B",
+  warning: "#B45309",
+  info: "#2471A3",
 
   // Grayscale
   gray100: "#F3F4F6",
@@ -321,7 +322,7 @@ export const CATEGORY_COLORS = [
 
 export const DARK_COLORS = {
   // Primary (same)
-  primary: "#6C63FF",
+  primary: "#6058F5",
   primaryLight: "#8B85FF",
   primaryDark: "#4B44CC",
 
@@ -330,9 +331,9 @@ export const DARK_COLORS = {
 
   // Semantic (same)
   income: "#2ECC71",
-  expense: "#E74C3C",
+  expense: "#FF7B6B",
   investment: "#F39C12",
-  transfer: "#3498DB",
+  transfer: "#5DADE2",
 
   // Neutrals
   background: "#0F0F14",
@@ -342,12 +343,13 @@ export const DARK_COLORS = {
   // Text
   textPrimary: "#FFFFFF",
   textSecondary: "#d3d3d3",
-  textMuted: "#606070",
+  textMuted: "#8E8EA0",
   textWhite: "#FFFFFF",
+  link: "#9D97FF",
 
   // Status (same)
   success: "#2ECC71",
-  error: "#E74C3C",
+  error: "#FF7B6B",
   warning: "#F39C12",
   info: "#3498DB",
 

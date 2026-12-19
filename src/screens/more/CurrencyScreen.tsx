@@ -4,13 +4,14 @@ import {
   Text,
   TouchableOpacity,
   FlatList,
-  StatusBar,
 } from "react-native";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { COLORS, SHADOWS, CURRENCIES } from "../../constants";
 import { useThemeStore } from "../../store/useThemeStore";
+import ScreenHeader from "../../components/common/ScreenHeader";
+import PressableScale from "../../components/common/PressableScale";
 
 const SETTINGS_KEY = "velospend_settings";
 
@@ -53,29 +54,28 @@ export default function CurrencyScreen() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: COLORS.background }}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
 
       {/* Header */}
-      <View
-        className="px-5 pt-14 pb-5"
-        style={{ backgroundColor: COLORS.primary }}
+      <ScreenHeader
+        className="px-5 pb-3"
+        style={{ backgroundColor: COLORS.background }}
       >
         <View className="flex-row items-center">
-          <TouchableOpacity
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Go back"
             onPress={() => navigation.goBack()}
-            className="w-10 h-10 rounded-full items-center justify-center mr-3"
-            style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+            className="w-11 h-11 rounded-full items-center justify-center mr-3"
+            style={{ backgroundColor: COLORS.gray200 }}
           >
-            <MaterialCommunityIcons name="arrow-left" size={22} color="white" />
-          </TouchableOpacity>
+            <MaterialCommunityIcons name="arrow-left" size={22} color={COLORS.textPrimary} />
+          </PressableScale>
           <View>
-            <Text className="text-white text-xl font-bold">Currency</Text>
-            <Text className="text-white text-xs opacity-70">
+            <Text className="text-xl font-bold" style={{ color: COLORS.textPrimary }}>Currency</Text>
+            <Text className="text-xs" style={{ color: COLORS.textSecondary }}>
               Select your default currency
             </Text>
           </View>
         </View>
-      </View>
+      </ScreenHeader>
 
       <FlatList
         data={CURRENCIES}
@@ -96,7 +96,7 @@ export default function CurrencyScreen() {
           const isFirst = index === 0;
           const isLast = index === CURRENCIES.length - 1;
           return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => handleSelect(item.value)}
               className="flex-row items-center px-4 py-4"
               style={{

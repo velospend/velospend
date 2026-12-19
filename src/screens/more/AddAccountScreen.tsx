@@ -8,7 +8,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Alert,
-  StatusBar,
 } from "react-native";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -18,6 +17,9 @@ import { createAccount, updateAccount } from "../../database/queries/accounts";
 import { useUserStore } from "../../store/useUserStore";
 import { HomeStackParamList } from "../../types";
 import { getDatabase } from "../../database/db";
+import ScreenHeader from "../../components/common/ScreenHeader";
+import PressableScale from "../../components/common/PressableScale";
+import { hapticSuccess } from "../../utils/haptics";
 
 type RouteType = RouteProp<HomeStackParamList, "EditAccountScreen">;
 
@@ -93,6 +95,7 @@ export default function AddAccountScreen() {
     }
 
     loadAccounts();
+    hapticSuccess();
     navigation.goBack();
   } catch (error) {
     Alert.alert("Error", "Could not save account. Please try again.");
@@ -107,31 +110,31 @@ export default function AddAccountScreen() {
       style={{ backgroundColor: COLORS.background }}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
 
       {/* Header */}
-      <View
-        className="px-5 pt-14 pb-5"
-        style={{ backgroundColor: COLORS.primary }}
+      <ScreenHeader
+        className="px-5 pb-3"
+        style={{ backgroundColor: COLORS.background }}
       >
         <View className="flex-row items-center">
-          <TouchableOpacity
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Go back"
             onPress={() => navigation.goBack()}
-            className="w-10 h-10 rounded-full items-center justify-center mr-3"
-            style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+            className="w-11 h-11 rounded-full items-center justify-center mr-3"
+            style={{ backgroundColor: COLORS.gray200 }}
           >
-            <MaterialCommunityIcons name="arrow-left" size={22} color="white" />
-          </TouchableOpacity>
-          <Text className="text-white text-xl font-bold">
+            <MaterialCommunityIcons name="arrow-left" size={22} color={COLORS.textPrimary} />
+          </PressableScale>
+          <Text className="text-xl font-bold" style={{ color: COLORS.textPrimary }}>
             {isEditing ? "Edit Account" : "Add Account"}
           </Text>
         </View>
-      </View>
+      </ScreenHeader>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
         {/* Account Name */}
         <SectionCard title="Account Name" colors={COLORS}>
@@ -165,7 +168,7 @@ export default function AddAccountScreen() {
             {ACCOUNT_TYPES.map((type) => {
               const isSelected = selectedType === type.value;
               return (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: isSelected }}
                   key={type.value}
                   onPress={() => setSelectedType(type.value)}
                   className="flex-row items-center px-3 py-2 rounded-xl"
@@ -246,7 +249,7 @@ export default function AddAccountScreen() {
             {CURRENCIES.map((currency) => {
               const isSelected = selectedCurrency === currency.value;
               return (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: isSelected }}
                   key={currency.value}
                   onPress={() => setSelectedCurrency(currency.value)}
                   className="flex-row items-center px-3 py-2 rounded-xl"
@@ -273,7 +276,7 @@ export default function AddAccountScreen() {
         </SectionCard>
 
         {/* Save Button */}
-        <TouchableOpacity
+        <PressableScale accessibilityRole="button"
           onPress={handleSave}
           disabled={loading}
           className="mt-4 rounded-2xl py-4 items-center"
@@ -285,7 +288,7 @@ export default function AddAccountScreen() {
           <Text className="text-white text-base font-bold">
             {loading ? "Saving..." : isEditing ? "Update Account" : "Save Account"}
           </Text>
-        </TouchableOpacity>
+        </PressableScale>
       </ScrollView>
     </KeyboardAvoidingView>
   );

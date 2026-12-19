@@ -2,9 +2,7 @@ import { useState, useCallback } from "react";
 import {
   View,
   Text,
-  TouchableOpacity,
   FlatList,
-  StatusBar,
 } from "react-native";
 import { useNavigation, useRoute, RouteProp, useFocusEffect } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
@@ -13,6 +11,9 @@ import { COLORS, SHADOWS } from "../../constants";
 import { useThemeStore } from "../../store/useThemeStore";
 import { getTransactionsByPlanner } from "../../database/queries/transactions";
 import { Transaction, PlannerStackParamList } from "../../types";
+import { useMoney } from "../../hooks/useMoney";
+import ScreenHeader from "../../components/common/ScreenHeader";
+import PressableScale from "../../components/common/PressableScale";
 
 type NavProp = StackNavigationProp<PlannerStackParamList, "PlannerTransactionsScreen">;
 type RoutePropType = RouteProp<PlannerStackParamList, "PlannerTransactionsScreen">;
@@ -23,6 +24,7 @@ interface GroupedTransactions {
 }
 
 export default function PlannerTransactionsScreen() {
+  const money = useMoney();
   const navigation = useNavigation<NavProp>();
   const route = useRoute<RoutePropType>();
   const { colors: COLORS } = useThemeStore();
@@ -70,50 +72,49 @@ export default function PlannerTransactionsScreen() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: COLORS.background }}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
 
       {/* Header */}
-      <View
-        className="px-5 pt-14 pb-5"
-        style={{ backgroundColor: COLORS.primary }}
+      <ScreenHeader
+        className="px-5 pb-3"
+        style={{ backgroundColor: COLORS.background }}
       >
         <View className="flex-row items-center">
-          <TouchableOpacity
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Go back"
             onPress={() => navigation.goBack()}
-            className="w-10 h-10 rounded-full items-center justify-center mr-3"
-            style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+            className="w-11 h-11 rounded-full items-center justify-center mr-3"
+            style={{ backgroundColor: COLORS.gray200 }}
           >
-            <MaterialCommunityIcons name="arrow-left" size={22} color="white" />
-          </TouchableOpacity>
+            <MaterialCommunityIcons name="arrow-left" size={22} color={COLORS.textPrimary} />
+          </PressableScale>
           <View className="flex-1">
-            <Text className="text-white text-xl font-bold">{categoryName}</Text>
-            <Text className="text-white text-xs opacity-70">{plannerTitle}</Text>
+            <Text className="text-xl font-bold" style={{ color: COLORS.textPrimary }}>{categoryName}</Text>
+            <Text className="text-xs" style={{ color: COLORS.textSecondary }}>{plannerTitle}</Text>
           </View>
         </View>
 
         {/* Summary */}
         <View
           className="mt-4 p-4 rounded-2xl"
-          style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
+          style={{ backgroundColor: COLORS.surface }}
         >
-          <Text className="text-white text-sm opacity-80 mb-1">
+          <Text className="text-sm mb-1" style={{ color: COLORS.textSecondary }}>
             Total Transactions
           </Text>
           <View className="flex-row items-center justify-between">
-            <Text className="text-white text-3xl font-bold">
-              ₹{total.toLocaleString("en-IN")}
+            <Text style={{ color: COLORS.textPrimary, fontVariant: ["tabular-nums"] }} className="text-3xl font-bold">
+              {money(total)}
             </Text>
             <View
               className="px-3 py-1 rounded-full"
-              style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+              style={{ backgroundColor: COLORS.gray200 }}
             >
-              <Text className="text-white text-sm font-bold">
+              <Text className="text-sm font-bold" style={{ color: COLORS.textPrimary }}>
                 {transactions.length} txn{transactions.length !== 1 ? "s" : ""}
               </Text>
             </View>
           </View>
         </View>
-      </View>
+      </ScreenHeader>
 
       {/* Transaction List */}
       {grouped.length === 0 ? (
@@ -197,6 +198,7 @@ function TransactionRow({
   isLast: boolean;
   colors: any;
 }) {
+  const money = useMoney();
   const typeColors: Record<string, string> = {
     income: colors.income,
     expense: colors.expense,
@@ -257,9 +259,9 @@ function TransactionRow({
       </View>
       <Text
         className="text-sm font-bold"
-        style={{ color: isIncome ? colors.income : colors.expense }}
+        style={{ color: isIncome ? colors.income : colors.expense, fontVariant: ["tabular-nums"] }}
       >
-        {isIncome ? "+" : "-"}₹{transaction.amount.toLocaleString("en-IN")}
+        {money(isIncome ? transaction.amount : -transaction.amount, { signed: true })}
       </Text>
     </View>
   );

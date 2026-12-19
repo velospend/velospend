@@ -2,9 +2,7 @@ import { useState, useCallback } from "react";
 import {
   View,
   Text,
-  TouchableOpacity,
   ScrollView,
-  StatusBar,
   Alert,
 } from "react-native";
 import { useNavigation, useRoute, RouteProp, useFocusEffect } from "@react-navigation/native";
@@ -18,18 +16,23 @@ import { getAccountsByUser } from "../../database/queries/accounts";
 import { getPlannersByUser } from "../../database/queries/planners";
 import { useUserStore } from "../../store/useUserStore";
 import { Transaction, HomeStackParamList } from "../../types";
+import { useMoney } from "../../hooks/useMoney";
+import ScreenHeader from "../../components/common/ScreenHeader";
+import PressableScale from "../../components/common/PressableScale";
+import { hapticDelete } from "../../utils/haptics";
 
 type DetailNavProp = StackNavigationProp<HomeStackParamList, "TransactionDetailScreen">;
 type DetailRouteProp = RouteProp<HomeStackParamList, "TransactionDetailScreen">;
 
-const TYPE_CONFIG: Record<string, { color: string; icon: string; label: string }> = {
-  expense: { color: COLORS.expense, icon: "arrow-up-circle", label: "Expense" },
-  income: { color: COLORS.income, icon: "arrow-down-circle", label: "Income" },
-  investment: { color: COLORS.investment, icon: "trending-up", label: "Investment" },
-  self_transfer: { color: COLORS.transfer, icon: "swap-horizontal", label: "Transfer" },
+const TYPE_CONFIG: Record<string, { colorKey: "expense" | "income" | "investment" | "transfer"; icon: string; label: string }> = {
+  expense: { colorKey: "expense", icon: "arrow-up-circle", label: "Expense" },
+  income: { colorKey: "income", icon: "arrow-down-circle", label: "Income" },
+  investment: { colorKey: "investment", icon: "trending-up", label: "Investment" },
+  self_transfer: { colorKey: "transfer", icon: "swap-horizontal", label: "Transfer" },
 };
 
 export default function TransactionDetailScreen() {
+  const money = useMoney();
   const navigation = useNavigation<DetailNavProp>();
   const { colors: COLORS } = useThemeStore();
   const route = useRoute<DetailRouteProp>();
@@ -41,6 +44,7 @@ export default function TransactionDetailScreen() {
   const [categoryIcon, setCategoryIcon] = useState("");
   const [categoryColor, setCategoryColor] = useState<string>(COLORS.primary);
   const [accountName, setAccountName] = useState("");
+  const [accountCurrency, setAccountCurrency] = useState<string | undefined>();
   const [toAccountName, setToAccountName] = useState("");
   const [plannerTitle, setPlannerTitle] = useState("");
 
@@ -64,6 +68,7 @@ export default function TransactionDetailScreen() {
       setCategoryIcon(category?.icon || "");
       setCategoryColor(category?.color || COLORS.primary);
       setAccountName(account?.name || "Unknown Account");
+      setAccountCurrency(account?.currency);
       setToAccountName(toAccount?.name || "");
       setPlannerTitle(planner?.title || "");
     }, [transactionId, user])
@@ -81,6 +86,7 @@ export default function TransactionDetailScreen() {
           onPress: () => {
             if (transaction) {
               deleteTransaction(transaction.id);
+            hapticDelete();
               loadAccounts();
               navigation.goBack();
             }
@@ -99,55 +105,55 @@ export default function TransactionDetailScreen() {
   }
 
   const config = TYPE_CONFIG[transaction.type] || TYPE_CONFIG.expense;
+  const typeColor = COLORS[config.colorKey];
   const isIncome = transaction.type === "income";
 
   return (
     <View className="flex-1" style={{ backgroundColor: COLORS.background }}>
-      <StatusBar barStyle="light-content" backgroundColor={config.color} />
 
       {/* Header */}
-      <View
-        className="px-5 pt-14 pb-6"
-        style={{ backgroundColor: config.color }}
+      <ScreenHeader
+        className="px-5 pb-6"
+        style={{ backgroundColor: COLORS.background }}
       >
         <View className="flex-row items-center justify-between">
-          <TouchableOpacity
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Go back"
             onPress={() => navigation.goBack()}
-            className="w-10 h-10 rounded-full items-center justify-center"
-            style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+            className="w-11 h-11 rounded-full items-center justify-center"
+            style={{ backgroundColor: COLORS.gray200 }}
           >
-            <MaterialCommunityIcons name="arrow-left" size={22} color="white" />
-          </TouchableOpacity>
-          <Text className="text-white text-xl font-bold">Transaction Detail</Text>
-          <TouchableOpacity
+            <MaterialCommunityIcons name="arrow-left" size={22} color={COLORS.textPrimary} />
+          </PressableScale>
+          <Text className="text-xl font-bold" style={{ color: COLORS.textPrimary }}>Transaction Detail</Text>
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Delete transaction"
             onPress={handleDelete}
-            className="w-10 h-10 rounded-full items-center justify-center"
-            style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+            className="w-11 h-11 rounded-full items-center justify-center"
+            style={{ backgroundColor: COLORS.gray200 }}
           >
-            <MaterialCommunityIcons name="trash-can" size={20} color="white" />
-          </TouchableOpacity>
+            <MaterialCommunityIcons name="trash-can" size={20} color={COLORS.textPrimary} />
+          </PressableScale>
         </View>
 
         {/* Amount */}
         <View className="items-center mt-5">
           <View
             className="w-16 h-16 rounded-full items-center justify-center mb-3"
-            style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+            style={{ backgroundColor: typeColor + "20" }}
           >
             <MaterialCommunityIcons
               name={config.icon as any}
               size={32}
-              color="white"
+              color={typeColor}
             />
           </View>
-          <Text className="text-white text-4xl font-bold">
-            {isIncome ? "+" : "-"}₹{transaction.amount.toLocaleString("en-IN")}
+          <Text style={{ color: typeColor, fontVariant: ["tabular-nums"] }} className="text-4xl font-bold">
+            {money(isIncome ? transaction.amount : -transaction.amount, { signed: true, currency: accountCurrency })}
           </Text>
-          <Text className="text-white text-sm opacity-80 mt-1">
+          <Text className="text-sm mt-1" style={{ color: COLORS.textSecondary }}>
             {config.label}
           </Text>
         </View>
-      </View>
+      </ScreenHeader>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -248,18 +254,18 @@ export default function TransactionDetailScreen() {
         )}
 
         {/* Edit Button */}
-        <TouchableOpacity
+        <PressableScale accessibilityRole="button"
           onPress={() =>
             navigation.navigate("EditTransactionScreen", {
               transactionId: transaction.id,
             })
           }
-          className="rounded-2xl py-4 items-center flex-row justify-center gap-2"
-          style={{ backgroundColor: config.color, ...SHADOWS.md }}
+          className="rounded-2xl py-4 items-center flex-row justify-center"
+          style={{ backgroundColor: COLORS.primary, gap: 8, ...SHADOWS.md }}
         >
           <MaterialCommunityIcons name="pencil" size={18} color="white" />
           <Text className="text-white text-base font-bold">Edit Transaction</Text>
-        </TouchableOpacity>
+        </PressableScale>
       </ScrollView>
     </View>
   );

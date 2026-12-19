@@ -56,6 +56,16 @@ export const updateCategory = (
   );
 };
 
+/** Transactions (archived included) that deleting this category would also delete. */
+export const countTransactionsByCategory = (categoryId: string): number => {
+  const db = getDatabase();
+  const row = db.getFirstSync<{ count: number }>(
+    `SELECT COUNT(*) as count FROM transactions WHERE category_id = ?`,
+    [categoryId]
+  );
+  return row?.count ?? 0;
+};
+
 export const deleteCategory = (id: string): void => {
   const db = getDatabase();
   db.runSync(`DELETE FROM categories WHERE id = ? AND is_default = 0`, [id]);

@@ -1,9 +1,7 @@
 import {
   View,
   Text,
-  TouchableOpacity,
   FlatList,
-  StatusBar,
   Alert,
 } from "react-native";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
@@ -15,10 +13,16 @@ import { useThemeStore } from "../../store/useThemeStore";
 import { useUserStore } from "../../store/useUserStore";
 import { deleteAccount } from "../../database/queries/accounts";
 import { Account, HomeStackParamList } from "../../types";
+import { useMoney } from "../../hooks/useMoney";
+import { sumBalancesByCurrency } from "../../utils";
+import ScreenHeader from "../../components/common/ScreenHeader";
+import PressableScale from "../../components/common/PressableScale";
+import { hapticDelete } from "../../utils/haptics";
 
 type AccountsNavProp = StackNavigationProp<HomeStackParamList, "AccountsScreen">;
 
 export default function AccountsScreen() {
+  const money = useMoney();
   const navigation = useNavigation<AccountsNavProp>();
   const { accounts, loadAccounts } = useUserStore();
   const { colors: COLORS } = useThemeStore();
@@ -30,9 +34,7 @@ export default function AccountsScreen() {
     }, [])
   );
 
-  const totalBalance = accounts.reduce(
-    (sum, acc) => sum + acc.currentBalance, 0
-  );
+  const totals = sumBalancesByCurrency(accounts);
 
   const handleDelete = (account: Account) => {
     Alert.alert(
@@ -45,6 +47,7 @@ export default function AccountsScreen() {
           style: "destructive",
           onPress: () => {
             deleteAccount(account.id);
+            hapticDelete();
             loadAccounts();
           },
         },
@@ -54,53 +57,54 @@ export default function AccountsScreen() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: COLORS.background }}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
 
       {/* Header */}
-      <View
-        className="px-5 pt-14 pb-5"
-        style={{ backgroundColor: COLORS.primary }}
+      <ScreenHeader
+        className="px-5 pb-3"
+        style={{ backgroundColor: COLORS.background }}
       >
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center">
-            <TouchableOpacity
+            <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Go back"
               onPress={() => navigation.goBack()}
-              className="w-10 h-10 rounded-full items-center justify-center mr-3"
-              style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+              className="w-11 h-11 rounded-full items-center justify-center mr-3"
+              style={{ backgroundColor: COLORS.gray200 }}
             >
               <MaterialCommunityIcons
                 name="arrow-left"
                 size={22}
-                color="white"
+                color={COLORS.textPrimary}
               />
-            </TouchableOpacity>
-            <Text className="text-white text-xl font-bold">My Accounts</Text>
+            </PressableScale>
+            <Text className="text-xl font-bold" style={{ color: COLORS.textPrimary }}>My Accounts</Text>
           </View>
-          <TouchableOpacity
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Add account"
             onPress={() => navigation.navigate("AddAccountScreen")}
-            className="w-10 h-10 rounded-full items-center justify-center"
-            style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+            className="w-11 h-11 rounded-full items-center justify-center"
+            style={{ backgroundColor: COLORS.gray200 }}
           >
-            <MaterialCommunityIcons name="plus" size={22} color="white" />
-          </TouchableOpacity>
+            <MaterialCommunityIcons name="plus" size={22} color={COLORS.textPrimary} />
+          </PressableScale>
         </View>
 
         {/* Total Balance Summary */}
         <View
           className="mt-4 p-4 rounded-2xl"
-          style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
+          style={{ backgroundColor: COLORS.surface }}
         >
-          <Text className="text-white text-sm opacity-80 mb-1">
+          <Text className="text-sm mb-1" style={{ color: COLORS.textSecondary }}>
             Total Balance
           </Text>
-          <Text className="text-white text-3xl font-bold">
-            ₹{totalBalance.toLocaleString("en-IN")}
-          </Text>
-          <Text className="text-white text-xs opacity-70 mt-1">
+          {(totals.length > 0 ? totals : [{ currency: "INR", total: 0 }]).map((t) => (
+            <Text style={{ color: COLORS.textPrimary, fontVariant: ["tabular-nums"] }} key={t.currency} className="text-3xl font-bold">
+              {money(t.total, { currency: t.currency })}
+            </Text>
+          ))}
+          <Text className="text-xs mt-1" style={{ color: COLORS.textSecondary }}>
             Across {accounts.length} account{accounts.length !== 1 ? "s" : ""}
           </Text>
         </View>
-      </View>
+      </ScreenHeader>
 
       {/* Accounts List */}
       <FlatList
@@ -133,6 +137,7 @@ interface AccountListItemProps {
 }
 
 function AccountListItem({ account, onEdit, onDelete, colors }: AccountListItemProps) {
+  const money = useMoney();
   const accountColors: Record<string, string> = {
     cash: "#2ECC71",
     wallet: "#F39C12",
@@ -185,10 +190,10 @@ function AccountListItem({ account, onEdit, onDelete, colors }: AccountListItemP
               {account.name}
             </Text>
             <Text
-              className="text-xs mt-0.5 capitalize"
+              className="text-xs mt-0.5"
               style={{ color: colors.textMuted }}
             >
-              {account.type.replace("_", " ")} · {account.currency}
+              <Text className="capitalize">{account.type.replace("_", " ")}</Text> · {account.currency}
             </Text>
             {/* Balance change since opening */}
             {change !== 0 && (
@@ -200,9 +205,9 @@ function AccountListItem({ account, onEdit, onDelete, colors }: AccountListItemP
                 />
                 <Text
                   className="text-xs ml-0.5 font-semibold"
-                  style={{ color: isPositive ? colors.income : colors.expense }}
+                  style={{ color: isPositive ? colors.income : colors.expense, fontVariant: ["tabular-nums"] }}
                 >
-                  {isPositive ? "+" : ""}₹{change.toLocaleString("en-IN")} since opening
+                  {money(change, { signed: true, currency: account.currency })} since opening
                 </Text>
               </View>
             )}
@@ -213,20 +218,20 @@ function AccountListItem({ account, onEdit, onDelete, colors }: AccountListItemP
         <View className="items-end">
           <Text
             className="text-base font-bold"
-            style={{ color: colors.textPrimary }}
+            style={{ color: colors.textPrimary, fontVariant: ["tabular-nums"] }}
           >
-            ₹{account.currentBalance.toLocaleString("en-IN")}
+            {money(account.currentBalance, { currency: account.currency })}
           </Text>
           <Text
             className="text-xs mt-0.5"
-            style={{ color: colors.textMuted }}
+            style={{ color: colors.textMuted, fontVariant: ["tabular-nums"] }}
           >
-            Opening: ₹{account.totalAmount.toLocaleString("en-IN")}
+            Opening: {money(account.totalAmount, { currency: account.currency })}
           </Text>
           <View className="flex-row mt-2 gap-2">
-            <TouchableOpacity
+            <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel={`Edit ${account.name}`} hitSlop={4}
               onPress={onEdit}
-              className="w-7 h-7 rounded-full items-center justify-center"
+              className="w-9 h-9 rounded-full items-center justify-center"
               style={{ backgroundColor: colors.primary + "20" }}
             >
               <MaterialCommunityIcons
@@ -234,10 +239,10 @@ function AccountListItem({ account, onEdit, onDelete, colors }: AccountListItemP
                 size={14}
                 color={colors.primary}
               />
-            </TouchableOpacity>
-            <TouchableOpacity
+            </PressableScale>
+            <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel={`Delete ${account.name}`} hitSlop={4}
               onPress={onDelete}
-              className="w-7 h-7 rounded-full items-center justify-center"
+              className="w-9 h-9 rounded-full items-center justify-center"
               style={{ backgroundColor: colors.error + "20" }}
             >
               <MaterialCommunityIcons
@@ -245,7 +250,7 @@ function AccountListItem({ account, onEdit, onDelete, colors }: AccountListItemP
                 size={14}
                 color={colors.error}
               />
-            </TouchableOpacity>
+            </PressableScale>
           </View>
         </View>
       </View>

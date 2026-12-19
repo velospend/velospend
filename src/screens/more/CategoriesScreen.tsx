@@ -2,9 +2,7 @@ import { useCallback } from "react";
 import {
   View,
   Text,
-  TouchableOpacity,
   SectionList,
-  StatusBar,
   Alert,
 } from "react-native";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
@@ -13,9 +11,12 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
 import { COLORS, SHADOWS } from "../../constants";
 import { useThemeStore } from "../../store/useThemeStore";
-import { getCategoriesByUser, deleteCategory } from "../../database/queries/categories";
+import { getCategoriesByUser, deleteCategory, countTransactionsByCategory } from "../../database/queries/categories";
 import { useUserStore } from "../../store/useUserStore";
 import { Category, HomeStackParamList } from "../../types";
+import ScreenHeader from "../../components/common/ScreenHeader";
+import PressableScale from "../../components/common/PressableScale";
+import { hapticDelete } from "../../utils/haptics";
 
 type CategoriesNavProp = StackNavigationProp<HomeStackParamList, "CategoriesScreen">;
 
@@ -51,9 +52,15 @@ export default function CategoriesScreen() {
       Alert.alert("Cannot Delete", "Default categories cannot be deleted.");
       return;
     }
+    const count = countTransactionsByCategory(category.id);
+    const message =
+      count > 0
+        ? `This will also permanently delete ${count} transaction${count === 1 ? "" : "s"} in "${category.name}". Your account balances won't change.`
+        : `Are you sure you want to delete "${category.name}"?`;
+
     Alert.alert(
       "Delete Category",
-      `Are you sure you want to delete "${category.name}"?`,
+      message,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -61,6 +68,7 @@ export default function CategoriesScreen() {
           style: "destructive",
           onPress: () => {
             deleteCategory(category.id);
+            hapticDelete();
             loadCategories();
           },
         },
@@ -76,33 +84,32 @@ export default function CategoriesScreen() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: COLORS.background }}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
 
       {/* Header */}
-      <View
-        className="px-5 pt-14 pb-5"
-        style={{ backgroundColor: COLORS.primary }}
+      <ScreenHeader
+        className="px-5 pb-3"
+        style={{ backgroundColor: COLORS.background }}
       >
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center">
-            <TouchableOpacity
+            <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Go back"
               onPress={() => navigation.goBack()}
-              className="w-10 h-10 rounded-full items-center justify-center mr-3"
-              style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+              className="w-11 h-11 rounded-full items-center justify-center mr-3"
+              style={{ backgroundColor: COLORS.gray200 }}
             >
-              <MaterialCommunityIcons name="arrow-left" size={22} color="white" />
-            </TouchableOpacity>
-            <Text className="text-white text-xl font-bold">Categories</Text>
+              <MaterialCommunityIcons name="arrow-left" size={22} color={COLORS.textPrimary} />
+            </PressableScale>
+            <Text className="text-xl font-bold" style={{ color: COLORS.textPrimary }}>Categories</Text>
           </View>
-          <TouchableOpacity
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Add category"
             onPress={() => navigation.navigate("AddCategoryScreen")}
-            className="w-10 h-10 rounded-full items-center justify-center"
-            style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+            className="w-11 h-11 rounded-full items-center justify-center"
+            style={{ backgroundColor: COLORS.gray200 }}
           >
-            <MaterialCommunityIcons name="plus" size={22} color="white" />
-          </TouchableOpacity>
+            <MaterialCommunityIcons name="plus" size={22} color={COLORS.textPrimary} />
+          </PressableScale>
         </View>
-      </View>
+      </ScreenHeader>
 
       <SectionList
         sections={sections}
@@ -212,9 +219,9 @@ function CategoryItem({
         <View className="flex-row gap-2">
           {!category.isDefault && (
             <View className="flex-row gap-2">
-              <TouchableOpacity
+              <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel={`Edit ${category.name}`} hitSlop={4}
                 onPress={onEdit}
-                className="w-7 h-7 rounded-full items-center justify-center"
+                className="w-9 h-9 rounded-full items-center justify-center"
                 style={{ backgroundColor: colors.primary + "20" }}
               >
                 <MaterialCommunityIcons
@@ -222,10 +229,10 @@ function CategoryItem({
                   size={14}
                   color={colors.primary}
                 />
-              </TouchableOpacity>
-              <TouchableOpacity
+              </PressableScale>
+              <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel={`Delete ${category.name}`} hitSlop={4}
                 onPress={onDelete}
-                className="w-7 h-7 rounded-full items-center justify-center"
+                className="w-9 h-9 rounded-full items-center justify-center"
                 style={{ backgroundColor: colors.error + "20" }}
               >
                 <MaterialCommunityIcons
@@ -233,7 +240,7 @@ function CategoryItem({
                   size={14}
                   color={colors.error}
                 />
-              </TouchableOpacity>
+              </PressableScale>
             </View>
           )}
         </View>

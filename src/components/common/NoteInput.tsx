@@ -60,7 +60,7 @@ export default function NoteInput({
           style={{ color: COLORS.textPrimary }}
         />
         {value.length > 0 && (
-          <TouchableOpacity onPress={() => onChangeText("")}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear" hitSlop={12} onPress={() => onChangeText("")}>
             <MaterialCommunityIcons
               name="close-circle"
               size={18}
@@ -81,7 +81,7 @@ export default function NoteInput({
           }}
         >
           {suggestions.map((note, index) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={note}
               onPress={() => {
                 onChangeText(note);

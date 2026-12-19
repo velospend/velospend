@@ -4,7 +4,6 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  StatusBar,
   Switch,
   Alert,
 } from "react-native";
@@ -16,6 +15,8 @@ import { archiveOldTransactions } from "../../database/queries/transactions";
 import { getDatabase } from "../../database/db";
 import { useUserStore } from "../../store/useUserStore";
 import { useThemeStore } from "../../store/useThemeStore";
+import ScreenHeader from "../../components/common/ScreenHeader";
+import PressableScale from "../../components/common/PressableScale";
 
 const SETTINGS_KEY = "velospend_settings";
 
@@ -144,24 +145,23 @@ export default function SettingsScreen() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: COLORS.background }}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
 
       {/* Header */}
-      <View
-        className="px-5 pt-14 pb-5"
-        style={{ backgroundColor: COLORS.primary }}
+      <ScreenHeader
+        className="px-5 pb-3"
+        style={{ backgroundColor: COLORS.background }}
       >
         <View className="flex-row items-center">
-          <TouchableOpacity
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Go back"
             onPress={() => navigation.goBack()}
-            className="w-10 h-10 rounded-full items-center justify-center mr-3"
-            style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+            className="w-11 h-11 rounded-full items-center justify-center mr-3"
+            style={{ backgroundColor: COLORS.gray200 }}
           >
-            <MaterialCommunityIcons name="arrow-left" size={22} color="white" />
-          </TouchableOpacity>
-          <Text className="text-white text-xl font-bold">Settings</Text>
+            <MaterialCommunityIcons name="arrow-left" size={22} color={COLORS.textPrimary} />
+          </PressableScale>
+          <Text className="text-xl font-bold" style={{ color: COLORS.textPrimary }}>Settings</Text>
         </View>
-      </View>
+      </ScreenHeader>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -190,7 +190,7 @@ export default function SettingsScreen() {
     ] as const).map((theme) => {
       const isSelected = currentTheme === theme.value;
       return (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: isSelected }}
           key={theme.value}
           onPress={() => setTheme(theme.value)}
           className="flex-1 flex-row items-center justify-center py-3 gap-1"
@@ -223,7 +223,7 @@ export default function SettingsScreen() {
   className="rounded-2xl overflow-hidden mb-4"
   style={{ backgroundColor: COLORS.surface, ...SHADOWS.sm }}
 >
-  <TouchableOpacity
+  <TouchableOpacity accessibilityRole="button"
     onPress={() => (navigation as any).navigate("CurrencyScreen")}
     className="flex-row items-center px-4 py-4"
   >
@@ -233,7 +233,7 @@ export default function SettingsScreen() {
     >
       <Text
         className="text-sm font-bold"
-        style={{ color: COLORS.primary }}
+        style={{ color: COLORS.link }}
       >
         {CURRENCIES.find((c) => c.value === settings.currency)?.symbol || "₹"}
       </Text>
@@ -302,7 +302,7 @@ export default function SettingsScreen() {
           className="rounded-2xl overflow-hidden mb-4"
           style={{ backgroundColor: COLORS.surface, ...SHADOWS.sm }}
         >
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={handleArchiveTransactions}
             className="flex-row items-center px-4 py-4"
             style={{ borderBottomWidth: 1, borderBottomColor: COLORS.border }}
@@ -335,7 +335,7 @@ export default function SettingsScreen() {
             />
           </TouchableOpacity>
 
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={handleClearAllData}
             className="flex-row items-center px-4 py-4"
           >
@@ -401,7 +401,7 @@ export default function SettingsScreen() {
             </Text>
           </View>
 
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={() =>
               Alert.alert("Rate VeloSpend", "Thank you for using VeloSpend! Rating will be available when the app is published.")
             }
@@ -448,6 +448,7 @@ export default function SettingsScreen() {
 // ─── Section Title ────────────────────────────────────────────────────────────
 
 function SectionTitle({ title }: { title: string }) {
+  const { colors: COLORS } = useThemeStore();
   return (
     <Text
       className="text-xs font-bold uppercase mb-2 ml-1"

@@ -4,9 +4,7 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  StatusBar,
   Dimensions,
-  Modal,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -26,6 +24,10 @@ import {
 import { useUserStore } from "../../store/useUserStore";
 import { getDailyData, getAccountBalances, DailyData, AccountBalance } from "../../database/queries/reports";
 import { Svg, Path, Circle, Line, Text as SvgText, G, Rect } from "react-native-svg";
+import { useMoney } from "../../hooks/useMoney";
+import ScreenHeader from "../../components/common/ScreenHeader";
+import BottomSheet from "../../components/common/BottomSheet";
+import PressableScale from "../../components/common/PressableScale";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -38,6 +40,7 @@ const PERIODS = [
 ];
 
 export default function ReportsScreen() {
+  const money = useMoney();
   const { user } = useUserStore();
   const { colors: COLORS } = useThemeStore();
 
@@ -127,14 +130,13 @@ export default function ReportsScreen() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: COLORS.background }}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
 
       {/* Header */}
-      <View
-        className="px-5 pt-14 pb-4"
-        style={{ backgroundColor: COLORS.primary }}
+      <ScreenHeader
+        className="px-5 pb-4"
+        style={{ backgroundColor: COLORS.background }}
       >
-        <Text className="text-white text-2xl font-bold">Reports</Text>
+        <Text className="text-2xl font-bold" style={{ color: COLORS.textPrimary }}>Reports</Text>
 
         {/* Period Selector */}
         <ScrollView
@@ -146,7 +148,7 @@ export default function ReportsScreen() {
           {PERIODS.map((p) => {
             const isSelected = period === p.value;
             return (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: isSelected }}
                 key={p.value}
                 onPress={() => {
                   if (p.value === "custom") {
@@ -157,14 +159,12 @@ export default function ReportsScreen() {
                 }}
                 className="px-4 py-1.5 rounded-full"
                 style={{
-                  backgroundColor: isSelected
-                    ? "rgba(255,255,255,0.9)"
-                    : "rgba(255,255,255,0.2)",
+                  backgroundColor: isSelected ? COLORS.primary : COLORS.gray200,
                 }}
               >
                 <Text
                   className="text-xs font-bold"
-                  style={{ color: isSelected ? COLORS.primary : "white" }}
+                  style={{ color: isSelected ? COLORS.textWhite : COLORS.textSecondary }}
                 >
                   {p.label}
                 </Text>
@@ -175,13 +175,13 @@ export default function ReportsScreen() {
 
         {/* Custom date range display */}
         {period === "custom" && (
-          <Text className="text-white text-xs opacity-70 mt-2">
+          <Text className="text-xs mt-2" style={{ color: COLORS.textSecondary }}>
             {customStart.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
             {" → "}
             {customEnd.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
           </Text>
         )}
-      </View>
+      </ScreenHeader>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -262,7 +262,7 @@ export default function ReportsScreen() {
               className="flex-row rounded-xl overflow-hidden"
               style={{ backgroundColor: COLORS.gray100 }}
             >
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Bar chart" hitSlop={{ top: 12, bottom: 12 }} accessibilityState={{ selected: categoryChartType === "bar" }}
                 onPress={() => setCategoryChartType("bar")}
                 className="px-3 py-1.5"
                 style={{
@@ -277,7 +277,7 @@ export default function ReportsScreen() {
                   color={categoryChartType === "bar" ? "white" : COLORS.gray400}
                 />
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Donut chart" hitSlop={{ top: 12, bottom: 12 }} accessibilityState={{ selected: categoryChartType === "donut" }}
                 onPress={() => setCategoryChartType("donut")}
                 className="px-3 py-1.5"
                 style={{
@@ -300,12 +300,12 @@ export default function ReportsScreen() {
             className="flex-row rounded-xl overflow-hidden mb-4"
             style={{ backgroundColor: COLORS.gray100 }}
           >
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => setActiveCategoryTab("expense")}
               className="flex-1 py-2 items-center"
               style={{
                 backgroundColor: activeCategoryTab === "expense"
-                  ? COLORS.expense
+                  ? COLORS.primary
                   : "transparent",
               }}
             >
@@ -318,12 +318,12 @@ export default function ReportsScreen() {
                 Expense
               </Text>
             </TouchableOpacity>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => setActiveCategoryTab("income")}
               className="flex-1 py-2 items-center"
               style={{
                 backgroundColor: activeCategoryTab === "income"
-                  ? COLORS.income
+                  ? COLORS.primary
                   : "transparent",
               }}
             >
@@ -407,7 +407,7 @@ export default function ReportsScreen() {
         className="flex-row rounded-xl overflow-hidden"
         style={{ backgroundColor: COLORS.gray100 }}
       >
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Bar chart" hitSlop={{ top: 12, bottom: 12 }} accessibilityState={{ selected: accountChartType === "bar" }}
           onPress={() => setAccountChartType("bar")}
           className="px-3 py-1.5"
           style={{
@@ -422,7 +422,7 @@ export default function ReportsScreen() {
             color={accountChartType === "bar" ? "white" : COLORS.gray400}
           />
         </TouchableOpacity>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Donut chart" hitSlop={{ top: 12, bottom: 12 }} accessibilityState={{ selected: accountChartType === "donut" }}
           onPress={() => setAccountChartType("donut")}
           className="px-3 py-1.5"
           style={{
@@ -494,9 +494,9 @@ export default function ReportsScreen() {
                 <View className="items-end">
                   <Text
                     className="text-sm font-bold"
-                    style={{ color: COLORS.expense }}
+                    style={{ color: COLORS.expense, fontVariant: ["tabular-nums"] }}
                   >
-                    ₹{cat.total.toLocaleString("en-IN")}
+                    {money(cat.total)}
                   </Text>
                   <Text className="text-xs" style={{ color: COLORS.textMuted }}>
                     {cat.percentage.toFixed(1)}%
@@ -509,33 +509,14 @@ export default function ReportsScreen() {
       </ScrollView>
 
       {/* Custom Date Range Modal */}
-      <Modal
-        visible={showCustomModal}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setShowCustomModal(false)}
-      >
-        <View
-          className="flex-1 justify-end"
-          style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
-        >
-          <View
-            className="rounded-t-3xl p-5"
-            style={{ backgroundColor: COLORS.surface }}
-          >
-            <View className="items-center mb-4">
-              <View className="w-10 h-1 rounded-full" style={{ backgroundColor: COLORS.gray300 }} />
-            </View>
-
-            <Text className="text-lg font-bold mb-4" style={{ color: COLORS.textPrimary }}>
-              Custom Date Range
-            </Text>
+      <BottomSheet visible={showCustomModal} title="Custom Date Range" onClose={() => setShowCustomModal(false)}>
+            <View className="px-5">
 
             {/* Start Date */}
             <Text className="text-sm font-semibold mb-2" style={{ color: COLORS.textSecondary }}>
               From
             </Text>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => setShowStartPicker(true)}
               className="flex-row items-center rounded-xl px-3 py-3 mb-3"
               style={{ backgroundColor: COLORS.gray100, borderWidth: 1, borderColor: COLORS.border }}
@@ -550,7 +531,7 @@ export default function ReportsScreen() {
             <Text className="text-sm font-semibold mb-2" style={{ color: COLORS.textSecondary }}>
               To
             </Text>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => setShowEndPicker(true)}
               className="flex-row items-center rounded-xl px-3 py-3 mb-4"
               style={{ backgroundColor: COLORS.gray100, borderWidth: 1, borderColor: COLORS.border }}
@@ -586,7 +567,7 @@ export default function ReportsScreen() {
             )}
 
             <View className="flex-row gap-3">
-              <TouchableOpacity
+              <PressableScale accessibilityRole="button"
                 onPress={() => setShowCustomModal(false)}
                 className="flex-1 py-3 rounded-xl items-center"
                 style={{ backgroundColor: COLORS.gray100, borderWidth: 1, borderColor: COLORS.border }}
@@ -594,8 +575,8 @@ export default function ReportsScreen() {
                 <Text className="text-sm font-bold" style={{ color: COLORS.textSecondary }}>
                   Cancel
                 </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </PressableScale>
+              <PressableScale accessibilityRole="button"
                 onPress={() => {
                   if (customEnd < customStart) {
                     setCustomEnd(customStart);
@@ -607,11 +588,10 @@ export default function ReportsScreen() {
                 style={{ backgroundColor: COLORS.primary }}
               >
                 <Text className="text-white text-sm font-bold">Apply</Text>
-              </TouchableOpacity>
+              </PressableScale>
             </View>
-          </View>
-        </View>
-      </Modal>
+            </View>
+      </BottomSheet>
     </View>
   );
 }
@@ -631,6 +611,7 @@ function SummaryCard({
   icon: string;
   colors: any;
 }) {
+  const money = useMoney();
   return (
     <View
       className="rounded-2xl p-3 mb-4"
@@ -653,10 +634,10 @@ function SummaryCard({
       </View>
       <Text
         className="text-base font-bold"
-        style={{ color: colors.textPrimary }}
+        style={{ color: colors.textPrimary, fontVariant: ["tabular-nums"] }}
         numberOfLines={1}
       >
-        ₹{Math.abs(amount).toLocaleString("en-IN")}
+        {money(amount)}
       </Text>
       {label === "Savings" && amount < 0 && (
         <Text className="text-xs mt-0.5" style={{ color: colors.expense }}>
@@ -676,6 +657,7 @@ function DonutChart({
   categories: CategorySummary[];
   colors: any;
 }) {
+  const money = useMoney();
   const total = categories.reduce((sum, c) => sum + c.total, 0);
   const top5 = categories.slice(0, 5);
   const size = 160;
@@ -736,7 +718,7 @@ function DonutChart({
             fill={colors.textPrimary}
             textAnchor="middle"
           >
-            ₹{(total / 1000).toFixed(0)}k
+            {money(total, { compact: true })}
           </SvgText>
         </Svg>
       </View>
@@ -784,6 +766,7 @@ function HorizontalBarChart({
   categories: CategorySummary[];
   colors: any;
 }) {
+  const money = useMoney();
   const top5 = categories.slice(0, 5);
 
   return (
@@ -809,8 +792,8 @@ function HorizontalBarChart({
                 {cat.categoryName}
               </Text>
             </View>
-            <Text className="text-sm font-bold" style={{ color: colors.textPrimary }}>
-              ₹{cat.total.toLocaleString("en-IN")}
+            <Text className="text-sm font-bold" style={{ color: colors.textPrimary, fontVariant: ["tabular-nums"] }}>
+              {money(cat.total)}
             </Text>
           </View>
           <View
@@ -840,6 +823,8 @@ function HorizontalBarChart({
 // ─── Custom Bar Chart ─────────────────────────────────────────────────────────
 
 function CustomBarChart({ data }: { data: MonthlySummary[] }) {
+  const { colors: COLORS } = useThemeStore();
+  const money = useMoney();
   const chartWidth = SCREEN_WIDTH - 64;
   const chartHeight = 180;
   const paddingLeft = 50;
@@ -875,7 +860,7 @@ function CustomBarChart({ data }: { data: MonthlySummary[] }) {
               fill={COLORS.textMuted}
               textAnchor="end"
             >
-              {val >= 1000 ? `${(val / 1000).toFixed(0)}k` : val}
+              {money(val, { compact: true })}
             </SvgText>
             <Rect
               x={paddingLeft}
@@ -942,6 +927,7 @@ function CustomBarChart({ data }: { data: MonthlySummary[] }) {
 // ─── Daily Line Chart ─────────────────────────────────────────────────────────
 
 function DailyLineChart({ data, colors }: { data: DailyData[]; colors: any }) {
+  const money = useMoney();
   const chartWidth = SCREEN_WIDTH - 64;
   const chartHeight = 180;
   const paddingLeft = 45;
@@ -991,7 +977,7 @@ function DailyLineChart({ data, colors }: { data: DailyData[]; colors: any }) {
               fill={colors.textMuted}
               textAnchor="end"
             >
-              {val >= 1000 ? `${(val / 1000).toFixed(0)}k` : val}
+              {money(val, { compact: true })}
             </SvgText>
             <Line
               x1={paddingLeft}
@@ -1065,6 +1051,7 @@ function DailyLineChart({ data, colors }: { data: DailyData[]; colors: any }) {
 // ─── Account Donut Chart ──────────────────────────────────────────────────────
 
 function AccountDonutChart({ balances, colors }: { balances: AccountBalance[]; colors: any }) {
+  const money = useMoney();
   const total = balances.reduce((sum, b) => sum + b.balance, 0);
   const size = 160;
   const cx = size / 2;
@@ -1124,7 +1111,7 @@ function AccountDonutChart({ balances, colors }: { balances: AccountBalance[]; c
             fill={colors.textPrimary}
             textAnchor="middle"
           >
-            ₹{(total / 1000).toFixed(0)}k
+            {money(total, { compact: true })}
           </SvgText>
         </Svg>
       </View>
@@ -1137,8 +1124,8 @@ function AccountDonutChart({ balances, colors }: { balances: AccountBalance[]; c
           <Text className="flex-1 text-sm" style={{ color: colors.textPrimary }}>
             {seg.accountName}
           </Text>
-          <Text className="text-sm font-bold" style={{ color: colors.textPrimary }}>
-            ₹{seg.balance.toLocaleString("en-IN")}
+          <Text className="text-sm font-bold" style={{ color: colors.textPrimary, fontVariant: ["tabular-nums"] }}>
+            {money(seg.balance)}
           </Text>
         </View>
       ))}
@@ -1149,6 +1136,7 @@ function AccountDonutChart({ balances, colors }: { balances: AccountBalance[]; c
 // ─── Account Bar Chart ────────────────────────────────────────────────────────
 
 function AccountBarChart({ balances, colors }: { balances: AccountBalance[]; colors: any }) {
+  const money = useMoney();
   const accountColors = [
     "#6C63FF", "#2ECC71", "#F39C12", "#3498DB",
     "#E74C3C", "#9B59B6", "#1ABC9C", "#E67E22",
@@ -1177,8 +1165,8 @@ function AccountBarChart({ balances, colors }: { balances: AccountBalance[]; col
                 {bal.accountName}
               </Text>
             </View>
-            <Text className="text-sm font-bold" style={{ color: colors.textPrimary }}>
-              ₹{bal.balance.toLocaleString("en-IN")}
+            <Text className="text-sm font-bold" style={{ color: colors.textPrimary, fontVariant: ["tabular-nums"] }}>
+              {money(bal.balance)}
             </Text>
           </View>
           <View

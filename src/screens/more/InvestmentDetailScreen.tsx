@@ -4,9 +4,7 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  StatusBar,
   Alert,
-  Modal,
   TextInput,
 } from "react-native";
 import { useNavigation, useRoute, RouteProp, useFocusEffect } from "@react-navigation/native";
@@ -26,11 +24,17 @@ import { getAccountsByUser } from "../../database/queries/accounts";
 import { useUserStore } from "../../store/useUserStore";
 import { Investment, InvestmentTransaction, MoreStackParamList } from "../../types";
 import ModalSelector, { ModalOption } from "../../components/common/ModalSelector";
+import { useMoney } from "../../hooks/useMoney";
+import ScreenHeader from "../../components/common/ScreenHeader";
+import { hapticDelete, hapticSuccess } from "../../utils/haptics";
+import BottomSheet from "../../components/common/BottomSheet";
+import PressableScale from "../../components/common/PressableScale";
 
 type DetailNavProp = StackNavigationProp<MoreStackParamList, "InvestmentDetailScreen">;
 type DetailRouteProp = RouteProp<MoreStackParamList, "InvestmentDetailScreen">;
 
 export default function InvestmentDetailScreen() {
+  const money = useMoney();
   const navigation = useNavigation<DetailNavProp>();
   const { colors: COLORS } = useThemeStore();
   const route = useRoute<DetailRouteProp>();
@@ -69,7 +73,7 @@ export default function InvestmentDetailScreen() {
       accounts.map((a) => ({
         id: a.id,
         label: a.name,
-        subtitle: `₹${a.currentBalance.toLocaleString("en-IN")}`,
+        subtitle: `${money(a.currentBalance)}`,
         icon: "bank",
         color: COLORS.primary,
       }))
@@ -115,6 +119,7 @@ export default function InvestmentDetailScreen() {
         accountName: selectedAccountName,
         note: txnNote.trim() || undefined,
       });
+      hapticSuccess();
       resetForm();
       setShowAddTransaction(false);
       loadData();
@@ -131,6 +136,7 @@ export default function InvestmentDetailScreen() {
       return;
     }
     updateInvestmentValue(investmentId, parseFloat(newCurrentValue));
+    hapticSuccess();
     setShowUpdateValue(false);
     loadData();
   };
@@ -146,6 +152,7 @@ export default function InvestmentDetailScreen() {
           style: "destructive",
           onPress: () => {
             deleteInvestmentTransaction(txn.id, investmentId, txn.amount);
+            hapticDelete();
             loadData();
           },
         },
@@ -157,45 +164,44 @@ export default function InvestmentDetailScreen() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: COLORS.background }}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.investment} />
 
       {/* Header */}
-      <View
-        className="px-5 pt-14 pb-5"
-        style={{ backgroundColor: COLORS.investment }}
+      <ScreenHeader
+        className="px-5 pb-3"
+        style={{ backgroundColor: COLORS.background }}
       >
         <View className="flex-row items-center justify-between">
-          <TouchableOpacity
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Go back"
             onPress={() => navigation.goBack()}
-            className="w-10 h-10 rounded-full items-center justify-center"
-            style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+            className="w-11 h-11 rounded-full items-center justify-center"
+            style={{ backgroundColor: COLORS.gray200 }}
           >
-            <MaterialCommunityIcons name="arrow-left" size={22} color="white" />
-          </TouchableOpacity>
+            <MaterialCommunityIcons name="arrow-left" size={22} color={COLORS.textPrimary} />
+          </PressableScale>
           <View className="flex-row gap-2">
-            <TouchableOpacity
+            <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Update current value"
               onPress={() => setShowUpdateValue(true)}
-              className="w-10 h-10 rounded-full items-center justify-center"
-              style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+              className="w-11 h-11 rounded-full items-center justify-center"
+              style={{ backgroundColor: COLORS.gray200 }}
             >
-              <MaterialCommunityIcons name="pencil" size={20} color="white" />
-            </TouchableOpacity>
-            <TouchableOpacity
+              <MaterialCommunityIcons name="pencil" size={20} color={COLORS.textPrimary} />
+            </PressableScale>
+            <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Add investment entry"
               onPress={() => setShowAddTransaction(true)}
-              className="w-10 h-10 rounded-full items-center justify-center"
-              style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+              className="w-11 h-11 rounded-full items-center justify-center"
+              style={{ backgroundColor: COLORS.gray200 }}
             >
-              <MaterialCommunityIcons name="plus" size={22} color="white" />
-            </TouchableOpacity>
+              <MaterialCommunityIcons name="plus" size={22} color={COLORS.textPrimary} />
+            </PressableScale>
           </View>
         </View>
 
         {/* Investment Info */}
         <View className="mt-3">
-          <Text className="text-white text-2xl font-bold">
+          <Text className="text-2xl font-bold" style={{ color: COLORS.textPrimary }}>
             {investment.investmentName}
           </Text>
-          <Text className="text-white text-xs opacity-70 mt-1 capitalize">
+          <Text className="text-xs mt-1 capitalize" style={{ color: COLORS.textSecondary }}>
             {investment.type} ·{" "}
             {investment.recurringType === "recurring"
               ? `${investment.recurrencePeriod} recurring`
@@ -207,19 +213,19 @@ export default function InvestmentDetailScreen() {
         <View className="flex-row mt-4 gap-3">
           <StatCard
             label="Invested"
-            value={`₹${investment.totalInvested.toLocaleString("en-IN")}`}
+            value={`${money(investment.totalInvested)}`}
           />
           <StatCard
             label="Current Value"
-            value={`₹${investment.currentValue.toLocaleString("en-IN")}`}
+            value={`${money(investment.currentValue)}`}
           />
           <StatCard
             label="Returns"
             value={`${isPositive ? "+" : ""}${returnsPercent}%`}
-            valueColor={isPositive ? "#2ECC71" : "#E74C3C"}
+            valueColor={isPositive ? COLORS.income : COLORS.expense}
           />
         </View>
-      </View>
+      </ScreenHeader>
 
       {/* Transactions */}
       <ScrollView
@@ -259,7 +265,7 @@ export default function InvestmentDetailScreen() {
             style={{ backgroundColor: COLORS.surface, ...SHADOWS.sm }}
           >
             {transactions.map((txn, index) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={txn.id}
                 onLongPress={() => handleDeleteTransaction(txn)}
                 className="flex-row items-center px-4 py-3"
@@ -299,9 +305,9 @@ export default function InvestmentDetailScreen() {
                 </View>
                 <Text
                   className="text-sm font-bold"
-                  style={{ color: COLORS.investment }}
+                  style={{ color: COLORS.investment, fontVariant: ["tabular-nums"] }}
                 >
-                  ₹{txn.amount.toLocaleString("en-IN")}
+                  {money(txn.amount)}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -319,27 +325,8 @@ export default function InvestmentDetailScreen() {
       </ScrollView>
 
       {/* Add Transaction Modal */}
-      <Modal
-        visible={showAddTransaction}
-        animationType="slide"
-        transparent
-        onRequestClose={() => { setShowAddTransaction(false); resetForm(); }}
-      >
-        <View
-          className="flex-1 justify-end"
-          style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
-        >
-          <View
-            className="rounded-t-3xl p-5"
-            style={{ backgroundColor: COLORS.surface }}
-          >
-            <View className="items-center mb-4">
-              <View className="w-10 h-1 rounded-full" style={{ backgroundColor: COLORS.gray300 }} />
-            </View>
-
-            <Text className="text-lg font-bold mb-4" style={{ color: COLORS.textPrimary }}>
-              Add Transaction
-            </Text>
+      <BottomSheet visible={showAddTransaction} title="Add Transaction" onClose={() => { setShowAddTransaction(false); resetForm(); }}>
+            <View className="px-5">
 
             {/* Amount */}
             <View
@@ -359,7 +346,7 @@ export default function InvestmentDetailScreen() {
             </View>
 
             {/* Account */}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => setShowAccountModal(true)}
               className="flex-row items-center rounded-xl px-3 py-3 mb-3"
               style={{
@@ -379,7 +366,7 @@ export default function InvestmentDetailScreen() {
             </TouchableOpacity>
 
             {/* Date */}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => setShowDatePicker(true)}
               className="flex-row items-center rounded-xl px-3 py-3 mb-3"
               style={{ backgroundColor: COLORS.gray100, borderWidth: 1, borderColor: COLORS.border }}
@@ -417,50 +404,43 @@ export default function InvestmentDetailScreen() {
 
             {/* Buttons */}
             <View className="flex-row gap-3">
-              <TouchableOpacity
+              <PressableScale accessibilityRole="button"
                 onPress={() => { setShowAddTransaction(false); resetForm(); }}
                 className="flex-1 py-3 rounded-xl items-center"
                 style={{ backgroundColor: COLORS.gray100, borderWidth: 1, borderColor: COLORS.border }}
               >
                 <Text className="text-sm font-bold" style={{ color: COLORS.textSecondary }}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </PressableScale>
+              <PressableScale accessibilityRole="button"
                 onPress={handleSaveTransaction}
                 disabled={saving}
                 className="flex-1 py-3 rounded-xl items-center"
-                style={{ backgroundColor: COLORS.investment }}
+                style={{ backgroundColor: COLORS.primary }}
               >
                 <Text className="text-white text-sm font-bold">
                   {saving ? "Saving..." : "Add"}
                 </Text>
-              </TouchableOpacity>
+              </PressableScale>
             </View>
-          </View>
-        </View>
-      </Modal>
+            </View>
+
+      {/* Must stay inside the sheet: iOS can only open a second modal from within the first */}
+      <ModalSelector
+        visible={showAccountModal}
+        title="Select Account"
+        options={accountOptions}
+        selectedId={selectedAccountId}
+        onSelect={(opt) => {
+          setSelectedAccountId(opt.id);
+          setSelectedAccountName(opt.label);
+        }}
+        onClose={() => setShowAccountModal(false)}
+      />
+      </BottomSheet>
 
       {/* Update Current Value Modal */}
-      <Modal
-        visible={showUpdateValue}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setShowUpdateValue(false)}
-      >
-        <View
-          className="flex-1 justify-end"
-          style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
-        >
-          <View
-            className="rounded-t-3xl p-5"
-            style={{ backgroundColor: COLORS.surface }}
-          >
-            <View className="items-center mb-4">
-              <View className="w-10 h-1 rounded-full" style={{ backgroundColor: COLORS.gray300 }} />
-            </View>
-
-            <Text className="text-lg font-bold mb-2" style={{ color: COLORS.textPrimary }}>
-              Update Current Value
-            </Text>
+      <BottomSheet visible={showUpdateValue} title="Update Current Value" onClose={() => setShowUpdateValue(false)}>
+            <View className="px-5">
             <Text className="text-sm mb-4" style={{ color: COLORS.textMuted }}>
               Enter the current market value of this investment
             </Text>
@@ -480,37 +460,23 @@ export default function InvestmentDetailScreen() {
             </View>
 
             <View className="flex-row gap-3">
-              <TouchableOpacity
+              <PressableScale accessibilityRole="button"
                 onPress={() => setShowUpdateValue(false)}
                 className="flex-1 py-3 rounded-xl items-center"
                 style={{ backgroundColor: COLORS.gray100, borderWidth: 1, borderColor: COLORS.border }}
               >
                 <Text className="text-sm font-bold" style={{ color: COLORS.textSecondary }}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </PressableScale>
+              <PressableScale accessibilityRole="button"
                 onPress={handleUpdateValue}
                 className="flex-1 py-3 rounded-xl items-center"
-                style={{ backgroundColor: COLORS.investment }}
+                style={{ backgroundColor: COLORS.primary }}
               >
                 <Text className="text-white text-sm font-bold">Update</Text>
-              </TouchableOpacity>
+              </PressableScale>
             </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Account Selector */}
-      <ModalSelector
-        visible={showAccountModal}
-        title="Select Account"
-        options={accountOptions}
-        selectedId={selectedAccountId}
-        onSelect={(opt) => {
-          setSelectedAccountId(opt.id);
-          setSelectedAccountName(opt.label);
-        }}
-        onClose={() => setShowAccountModal(false)}
-      />
+            </View>
+      </BottomSheet>
     </View>
   );
 }
@@ -526,15 +492,16 @@ function StatCard({
   value: string;
   valueColor?: string;
 }) {
+  const { colors: COLORS } = useThemeStore();
   return (
     <View
       className="flex-1 rounded-xl p-3"
-      style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
+      style={{ backgroundColor: COLORS.surface }}
     >
-      <Text className="text-white text-xs opacity-70">{label}</Text>
+      <Text className="text-xs" style={{ color: COLORS.textSecondary }}>{label}</Text>
       <Text
         className="text-sm font-bold mt-1"
-        style={{ color: valueColor || "white" }}
+        style={{ color: valueColor || COLORS.textPrimary, fontVariant: ["tabular-nums"] }}
         numberOfLines={1}
       >
         {value}

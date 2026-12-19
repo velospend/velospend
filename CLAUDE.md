@@ -41,8 +41,12 @@ Settings are stored in AsyncStorage under `velospend_settings` (theme and curren
 
 - Styling is NativeWind **v2** (Babel plugin) `className` for layout, with inline `style` for theme colors.
 - For dark mode, components shadow the static import: `const { colors: COLORS } = useThemeStore();`. The imported `COLORS` from `src/constants` is light-only, so anything using it at module level will not follow the theme. New colors go in both `COLORS` and `DARK_COLORS`.
-- Amounts are displayed with a hardcoded `₹` and `toLocaleString("en-IN")`; the currency setting is saved but does not affect display.
+- Text that must stay readable uses the semantic tokens as they are: the light and dark values were picked for at least 4.5:1 contrast. Use `link` for tappable text and `primary` for filled buttons with white text.
+- Amounts go through `useMoney()` (respects hide-balance) or `formatMoney` from `src/utils` (calculators). Pass the account's `currency` where there is one, and never add up different currencies: use `sumBalancesByCurrency`. The default-currency setting is saved but does not affect display.
+- Shared components in `src/components/common`: `ScreenHeader` (safe area and status bar), `BottomSheet` (all sheets), `PressableScale` (buttons and cards), `SegmentedControl`. A sheet opened from another sheet must be rendered inside it, or iOS will not show it.
+- Touchables need `accessibilityRole`, and icon-only ones an `accessibilityLabel`.
+- NativeWind v2 fakes `gap-*` with negative margins, which shifts any element that has a background. Use inline `style={{ gap: 8 }}` there.
 
 ## Unfinished pieces
 
-`RecurringRemindersScreen` is a placeholder and the `recurring_rules` table has no queries. `useAccountStore.ts` and `src/utils/index.ts` are empty files.
+`RecurringRemindersScreen` is a placeholder and the `recurring_rules` table has no queries. `useAccountStore.ts` is an empty file. The investment screens are registered in `HomeStack`, but nothing links to `InvestmentsScreen`.

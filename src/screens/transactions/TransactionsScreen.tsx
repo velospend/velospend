@@ -4,8 +4,6 @@ import {
   Text,
   TouchableOpacity,
   FlatList,
-  StatusBar,
-  Modal,
   ScrollView,
   TextInput,
   RefreshControl
@@ -21,15 +19,19 @@ import { getCategoriesByUser } from "../../database/queries/categories";
 import { getAccountsByUser } from "../../database/queries/accounts";
 import { useUserStore } from "../../store/useUserStore";
 import { Transaction, HomeStackParamList, TransactionWithMeta } from "../../types";
+import { useMoney } from "../../hooks/useMoney";
+import ScreenHeader from "../../components/common/ScreenHeader";
+import BottomSheet from "../../components/common/BottomSheet";
+import PressableScale from "../../components/common/PressableScale";
 
 type TransactionsNavProp = StackNavigationProp<HomeStackParamList, "TransactionsScreen">;
 
 const TYPE_FILTERS = [
   { label: "All", value: "" },
-  { label: "Expense", value: "expense", color: COLORS.expense },
-  { label: "Income", value: "income", color: COLORS.income },
-  { label: "Investment", value: "investment", color: COLORS.investment },
-  { label: "Transfer", value: "self_transfer", color: COLORS.transfer },
+  { label: "Expense", value: "expense" },
+  { label: "Income", value: "income" },
+  { label: "Investment", value: "investment" },
+  { label: "Transfer", value: "self_transfer" },
 ];
 
 interface GroupedTransactions {
@@ -152,46 +154,45 @@ export default function TransactionsScreen() {
 const onRefresh = useCallback(() => {
   setRefreshing(true);
   loadTransactions();
-  setTimeout(() => setRefreshing(false), 800);
+  setRefreshing(false);
 }, [loadTransactions]);
 
   return (
     <View className="flex-1" style={{ backgroundColor: COLORS.background }}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
 
       {/* Header */}
-      <View
-        className="px-5 pt-14 pb-5"
-        style={{ backgroundColor: COLORS.primary }}
+      <ScreenHeader
+        className="px-5 pb-3"
+        style={{ backgroundColor: COLORS.background }}
       >
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center">
-            <TouchableOpacity
+            <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Go back"
               onPress={() => navigation.goBack()}
-              className="w-10 h-10 rounded-full items-center justify-center mr-3"
-              style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+              className="w-11 h-11 rounded-full items-center justify-center mr-3"
+              style={{ backgroundColor: COLORS.gray200 }}
             >
-              <MaterialCommunityIcons name="arrow-left" size={22} color="white" />
-            </TouchableOpacity>
-            <Text className="text-white text-xl font-bold">Transactions</Text>
+              <MaterialCommunityIcons name="arrow-left" size={22} color={COLORS.textPrimary} />
+            </PressableScale>
+            <Text className="text-xl font-bold" style={{ color: COLORS.textPrimary }}>Transactions</Text>
           </View>
-          <TouchableOpacity
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel={activeFiltersCount > 0 ? `Filters, ${activeFiltersCount} applied` : "Filters"}
             onPress={() => setShowFilterModal(true)}
-            className="w-10 h-10 rounded-full items-center justify-center"
-            style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+            className="w-11 h-11 rounded-full items-center justify-center"
+            style={{ backgroundColor: COLORS.gray200 }}
           >
-            <MaterialCommunityIcons name="filter-variant" size={22} color="white" />
+            <MaterialCommunityIcons name="filter-variant" size={22} color={COLORS.textPrimary} />
             {activeFiltersCount > 0 && (
               <View
                 className="absolute -top-1 -right-1 w-5 h-5 rounded-full items-center justify-center"
-                style={{ backgroundColor: COLORS.accent }}
+                style={{ backgroundColor: COLORS.primary }}
               >
-                <Text className="text-white text-xs font-bold">
+                <Text className="text-xs font-bold" style={{ color: COLORS.textWhite }}>
                   {activeFiltersCount}
                 </Text>
               </View>
             )}
-          </TouchableOpacity>
+          </PressableScale>
         </View>
 
         {/* Summary Row */}
@@ -223,22 +224,18 @@ const onRefresh = useCallback(() => {
           {TYPE_FILTERS.map((f) => {
             const isSelected = selectedType === f.value;
             return (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: isSelected }}
                 key={f.value}
                 onPress={() => setSelectedType(f.value)}
                 className="px-4 py-1.5 rounded-full"
                 style={{
-                  backgroundColor: isSelected
-                    ? "rgba(255,255,255,0.9)"
-                    : "rgba(255,255,255,0.2)",
+                  backgroundColor: isSelected ? COLORS.primary : COLORS.gray200,
                 }}
               >
                 <Text
                   className="text-xs font-bold"
                   style={{
-                    color: isSelected
-                      ? f.color || COLORS.primary
-                      : "rgba(255,255,255,0.9)",
+                    color: isSelected ? COLORS.textWhite : COLORS.textSecondary,
                   }}
                 >
                   {f.label}
@@ -247,7 +244,7 @@ const onRefresh = useCallback(() => {
             );
           })}
         </ScrollView>
-      </View>
+      </ScreenHeader>
 
       {/* Active Filters Bar */}
       {activeFiltersCount > 0 && (
@@ -259,7 +256,7 @@ const onRefresh = useCallback(() => {
           <Text className="text-xs ml-1 flex-1" style={{ color: COLORS.textSecondary }}>
             {activeFiltersCount} filter{activeFiltersCount > 1 ? "s" : ""} applied
           </Text>
-          <TouchableOpacity onPress={clearFilters}>
+          <TouchableOpacity accessibilityRole="button" onPress={clearFilters}>
             <Text className="text-xs font-bold" style={{ color: COLORS.expense }}>
               Clear All
             </Text>
@@ -268,16 +265,16 @@ const onRefresh = useCallback(() => {
       )}
 
 {/* Search Bar */}
-<View className="mt-3">
+<View className="mx-4 mt-3">
   <View
     className="flex-row items-center rounded-xl px-3"
     style={{
-      backgroundColor: "rgba(255,255,255,0.15)",
+      backgroundColor: COLORS.surface,
       borderWidth: 1,
-      borderColor: "rgba(255,255,255,0.2)",
+      borderColor: COLORS.border,
     }}
   >
-    <MaterialCommunityIcons name="magnify" size={18} color="white" />
+    <MaterialCommunityIcons name="magnify" size={18} color={COLORS.textMuted} />
     <TextInput
       value={searchQuery}
       onChangeText={(text) => {
@@ -285,12 +282,12 @@ const onRefresh = useCallback(() => {
         setIsSearching(text.length > 0);
       }}
       placeholder="Search transactions..."
-      placeholderTextColor="rgba(255,255,255,0.5)"
+      placeholderTextColor={COLORS.textMuted}
       className="flex-1 py-2.5 px-2 text-sm"
-      style={{ color: "white" }}
+      style={{ color: COLORS.textPrimary }}
     />
     {searchQuery.length > 0 && (
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear" hitSlop={12}
         onPress={() => {
           setSearchQuery("");
           setIsSearching(false);
@@ -299,7 +296,7 @@ const onRefresh = useCallback(() => {
         <MaterialCommunityIcons
           name="close-circle"
           size={18}
-          color="rgba(255,255,255,0.7)"
+          color={COLORS.textMuted}
         />
       </TouchableOpacity>
     )}
@@ -406,18 +403,19 @@ const onRefresh = useCallback(() => {
 // ─── Summary Chip ─────────────────────────────────────────────────────────────
 
 function SummaryChip({ label, amount, colors }: { label: string; amount: number; colors: any }) {
+  const money = useMoney();
   return (
     <View
       className="rounded-xl px-3 py-2"
       style={{
-        backgroundColor: "rgba(255,255,255,0.15)",
+        backgroundColor: colors.surface,
         marginRight: 8,
         minWidth: 110,
       }}
     >
-      <Text className="text-white text-xs opacity-80">{label}</Text>
-      <Text className="text-white text-sm font-bold">
-        ₹{amount.toLocaleString("en-IN")}
+      <Text className="text-xs" style={{ color: colors.textSecondary }}>{label}</Text>
+      <Text style={{ color: colors.textPrimary, fontVariant: ["tabular-nums"] }} className="text-sm font-bold">
+        {money(amount)}
       </Text>
     </View>
   );
@@ -436,6 +434,7 @@ function TransactionRow({
   onPress: () => void;
   colors: any;
 }) {
+  const money = useMoney();
   const { colors: COLORS } = useThemeStore();
 
   const typeColors: Record<string, string> = {
@@ -457,7 +456,7 @@ function TransactionRow({
   const isIncome = transaction.type === "income";
 
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       onPress={onPress}
       className="flex-row items-center px-4 py-3"
       style={{
@@ -500,9 +499,9 @@ function TransactionRow({
 </View>
       <Text
         className="text-sm font-bold"
-        style={{ color: isIncome ? COLORS.income : COLORS.expense }}
+        style={{ color: isIncome ? COLORS.income : COLORS.expense, fontVariant: ["tabular-nums"] }}
       >
-        {isIncome ? "+" : "-"}₹{transaction.amount.toLocaleString("en-IN")}
+        {money(isIncome ? transaction.amount : -transaction.amount, { signed: true, currency: transaction.accountCurrency })}
       </Text>
     </TouchableOpacity>
   );
@@ -530,35 +529,9 @@ function FilterModal({
   onClose,
   colors
 }: any) {
+  const { colors: COLORS } = useThemeStore();
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent
-      onRequestClose={onClose}
-    >
-      <View
-        className="flex-1 justify-end"
-        style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
-      >
-        <View
-          className="rounded-t-3xl"
-          style={{ backgroundColor: colors.surface, maxHeight: "80%" }}
-        >
-          {/* Handle */}
-          <View className="items-center pt-3 pb-1">
-            <View className="w-10 h-1 rounded-full" style={{ backgroundColor: colors.gray300 }} />
-          </View>
-
-          {/* Header */}
-          <View className="flex-row items-center justify-between px-5 py-3">
-            <Text className="text-lg font-bold" style={{ color: colors.textPrimary }}>
-              Filters
-            </Text>
-            <TouchableOpacity onPress={onClose}>
-              <MaterialCommunityIcons name="close" size={24} color={colors.gray400} />
-            </TouchableOpacity>
-          </View>
+    <BottomSheet visible={visible} title="Filters" onClose={onClose}>
 
           <ScrollView
             contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
@@ -617,7 +590,7 @@ function FilterModal({
               Date Range
             </Text>
             <View className="flex-row gap-3 mb-4">
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={onStartDatePress}
                 className="flex-1 flex-row items-center rounded-xl px-3 py-3"
                 style={{
@@ -634,7 +607,7 @@ function FilterModal({
                 </Text>
               </TouchableOpacity>
 
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={onEndDatePress}
                 className="flex-1 flex-row items-center rounded-xl px-3 py-3"
                 style={{
@@ -671,7 +644,7 @@ function FilterModal({
             )}
 
             {/* Clear Button */}
-            <TouchableOpacity
+            <PressableScale accessibilityRole="button"
               onPress={() => { onClear(); onClose(); }}
               className="rounded-2xl py-4 items-center mt-2"
               style={{ backgroundColor: colors.gray100, borderWidth: 1, borderColor: colors.border }}
@@ -679,11 +652,9 @@ function FilterModal({
               <Text className="text-sm font-bold" style={{ color: colors.textSecondary }}>
                 Clear All Filters
               </Text>
-            </TouchableOpacity>
+            </PressableScale>
           </ScrollView>
-        </View>
-      </View>
-    </Modal>
+      </BottomSheet>
   );
 }
 
@@ -691,7 +662,7 @@ function FilterModal({
 
 function FilterChip({ label, isSelected, onPress, colors }: { label: string; isSelected: boolean; onPress: () => void; colors: any }) {
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: isSelected }}
       onPress={onPress}
       className="px-4 py-2 mr-1 rounded-full"
       style={{

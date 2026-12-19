@@ -5,7 +5,6 @@ import {
   ScrollView,
   TouchableOpacity,
   FlatList,
-  StatusBar,
   Platform,
   RefreshControl
 } from "react-native";
@@ -19,10 +18,15 @@ import { useTransactionStore } from "../../store/useTransactionStore";
 import { Account, Transaction, TransactionWithMeta } from "../../types";
 import { HomeStackParamList } from "../../types";
 import { usePrivacyStore } from "../../store/usePrivacyStore";
+import { useMoney } from "../../hooks/useMoney";
+import { sumBalancesByCurrency } from "../../utils";
+import ScreenHeader from "../../components/common/ScreenHeader";
+import PressableScale from "../../components/common/PressableScale";
 
 type HomeNavProp = StackNavigationProp<HomeStackParamList, "HomeScreen">;
 
 export default function HomeScreen() {
+  const money = useMoney();
   const { colors: COLORS } = useThemeStore();
   
   const navigation = useNavigation<HomeNavProp>();
@@ -47,46 +51,40 @@ const onRefresh = useCallback(() => {
   setRefreshing(true);
   loadUser();
   if (user) loadRecentTransactions(user.id);
-  setTimeout(() => setRefreshing(false), 800);
+  setRefreshing(false);
 }, [user]);
 
-const { isHidden, loadPreference, toggle } = usePrivacyStore();
+const { isHidden, toggle } = usePrivacyStore();
 
-useFocusEffect(
-  useCallback(() => {
-    loadPreference();
-  }, [])
-);
-
-  // const totalBalance = accounts.reduce(
-  //   (sum, acc) => sum + acc.currentBalance, 0
-  // );
+  const totals = sumBalancesByCurrency(accounts);
 
   return (
     <View className="flex-1" style={{ backgroundColor: COLORS.background }}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
 
       {/* Header */}
-      <View
-  className="px-5 pt-14 pb-5"
-  style={{ backgroundColor: COLORS.primary }}
->
-  <View className="flex-row items-center justify-between">
-    <View>
-      <Text className="text-white text-sm opacity-80">Welcome back,</Text>
-      <Text className="text-white text-2xl font-bold">
-        {user?.name || "Guest"} 👋
-      </Text>
-    </View>
-    <TouchableOpacity
-  onPress={() => navigation.navigate("MoreScreen")}
-  className="w-10 h-10 rounded-full items-center justify-center"
-  style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
->
-  <MaterialCommunityIcons name="menu" size={22} color="white" />
-</TouchableOpacity>
-  </View>
-</View>
+      <ScreenHeader
+        className="px-5 pb-2"
+        style={{ backgroundColor: COLORS.background }}
+      >
+        <View className="flex-row items-center justify-between">
+          <Text
+            className="text-lg font-bold flex-1"
+            style={{ color: COLORS.textPrimary }}
+            numberOfLines={1}
+          >
+            Hi, {user?.name || "Guest"} 👋
+          </Text>
+          <PressableScale
+            scale={0.92}
+            accessibilityLabel="Menu"
+            onPress={() => navigation.navigate("MoreScreen")}
+            className="w-11 h-11 rounded-full items-center justify-center"
+            style={{ backgroundColor: COLORS.gray200 }}
+          >
+            <MaterialCommunityIcons name="menu" size={22} color={COLORS.textPrimary} />
+          </PressableScale>
+        </View>
+      </ScreenHeader>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -100,8 +98,40 @@ useFocusEffect(
     />
   }
       >
+        {/* Total Balance: one figure per currency, since they can't be added up */}
+        <View className="px-5 mt-2">
+          <View className="flex-row items-center">
+            <Text className="text-sm mr-2" style={{ color: COLORS.textSecondary }}>
+              Total balance
+            </Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isHidden ? "Show amounts" : "Hide amounts"}
+              hitSlop={14}
+              onPress={toggle}
+            >
+              <MaterialCommunityIcons
+                name={isHidden ? "eye-off" : "eye"}
+                size={18}
+                color={COLORS.textSecondary}
+              />
+            </TouchableOpacity>
+          </View>
+          {(totals.length > 0 ? totals : [{ currency: "INR", total: 0 }]).map((t, index) => (
+            <Text
+              key={t.currency}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              className={index === 0 ? "text-4xl font-bold mt-1" : "text-xl font-bold mt-1"}
+              style={{ color: COLORS.textPrimary, fontVariant: ["tabular-nums"] }}
+            >
+              {money(t.total, { currency: t.currency })}
+            </Text>
+          ))}
+        </View>
+
         {/* Account Cards Carousel */}
-<View className="mt-5">
+<View className="mt-6">
   <View className="flex-row items-center justify-between px-5 mb-3">
     <Text
       className="text-base font-bold"
@@ -110,17 +140,10 @@ useFocusEffect(
       My Accounts
     </Text>
     <View className="flex-row items-center gap-3">
-    <TouchableOpacity onPress={toggle}>
-      <MaterialCommunityIcons
-        name={isHidden ? "eye-off" : "eye"}
-        size={20}
-        color={COLORS.textSecondary}
-      />
-    </TouchableOpacity>
-    <TouchableOpacity onPress={() => navigation.navigate("AccountsScreen")}>
+    <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate("AccountsScreen")}>
       <Text
         className="text-sm font-semibold"
-        style={{ color: COLORS.primary }}
+        style={{ color: COLORS.link }}
       >
         See All
       </Text>
@@ -129,7 +152,7 @@ useFocusEffect(
   </View>
 
   {accounts.length === 0 ? (
-    <TouchableOpacity
+    <PressableScale accessibilityRole="button"
       onPress={() => navigation.navigate("AddAccountScreen")}
       className="mx-5 p-5 rounded-2xl items-center"
       style={{
@@ -157,7 +180,7 @@ useFocusEffect(
       >
         Track your bank, cash, wallet and more
       </Text>
-    </TouchableOpacity>
+    </PressableScale>
   ) : (
     <FlatList
       data={[...accounts, { id: "add", name: "add" } as any]}
@@ -169,7 +192,7 @@ useFocusEffect(
       renderItem={({ item }) => {
         if (item.id === "add") {
           return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add account"
               onPress={() => navigation.navigate("AddAccountScreen")}
               className="items-center justify-center rounded-2xl"
               style={{
@@ -189,7 +212,7 @@ useFocusEffect(
             </TouchableOpacity>
           );
         }
-        return <AccountCard account={item}  colors={COLORS} isHidden={isHidden}/>;
+        return <AccountCard account={item}  colors={COLORS} />;
       }}
     />
   )}
@@ -205,20 +228,12 @@ useFocusEffect(
             >
               Recent Transactions
             </Text>
-            {recentTransactions.length > 0 && (
-        <Text
-          className="text-xs mt-0.5"
-          style={{ color: COLORS.textMuted }}
-        >
-          {recentTransactions.length} recent · tap to see all
-        </Text>
-      )}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => navigation.navigate("TransactionsScreen")}
             >
               <Text
                 className="text-sm font-semibold"
-                style={{ color: COLORS.primary }}
+                style={{ color: COLORS.link }}
               >
                 View All
               </Text>
@@ -230,14 +245,21 @@ useFocusEffect(
             <EmptyTransactions colors={COLORS}/>
           ) : (
             recentTransactions.map((txn) => (
-              <TransactionItem key={txn.id} transaction={txn} colors={COLORS}/>
+              <TransactionItem
+                key={txn.id}
+                transaction={txn}
+                colors={COLORS}
+                onPress={() =>
+                  navigation.navigate("TransactionDetailScreen", { transactionId: txn.id })
+                }
+              />
             ))
           )}
         </View>
       </ScrollView>
 
       {/* Floating Add Button */}
-      <TouchableOpacity
+      <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Add transaction"
         onPress={() => navigation.navigate("AddTransactionScreen")}
         className="absolute bottom-6 right-6 w-14 h-14 rounded-full items-center justify-center"
         style={{
@@ -246,14 +268,15 @@ useFocusEffect(
         }}
       >
         <MaterialCommunityIcons name="plus" size={28} color="white" />
-      </TouchableOpacity>
+      </PressableScale>
     </View>
   );
 }
 
 // ─── Account Card ─────────────────────────────────────────────────────────────
 
-function AccountCard({ account, colors, isHidden }: { account: Account; colors: any; isHidden: boolean }) {
+function AccountCard({ account, colors }: { account: Account; colors: any }) {
+  const money = useMoney();
   const accountColors: Record<string, string> = {
     gift_card: "#6C63FF",
     cash: "#2ECC71",
@@ -283,26 +306,38 @@ function AccountCard({ account, colors, isHidden }: { account: Account; colors: 
       style={{
         width: 160,
         height: 130,
-        backgroundColor: color,
-        ...SHADOWS.md,
+        backgroundColor: colors.surface,
+        ...SHADOWS.sm,
       }}
     >
       <View className="flex-row items-center justify-between mb-3">
-        <MaterialCommunityIcons name={icon as any} size={22} color="white" />
+        <View
+          className="w-9 h-9 rounded-full items-center justify-center"
+          style={{ backgroundColor: color + "20" }}
+        >
+          <MaterialCommunityIcons name={icon as any} size={20} color={color} />
+        </View>
         <Text
-          className="text-xs font-semibold text-white opacity-80 capitalize"
+          className="text-xs font-semibold capitalize"
+          style={{ color: colors.textSecondary }}
         >
           {account.type.replace("_", " ")}
         </Text>
       </View>
       <Text
-        className="text-white font-bold text-base mb-1"
+        className="font-semibold text-sm mb-1"
+        style={{ color: colors.textSecondary }}
         numberOfLines={1}
       >
         {account.name}
       </Text>
-      <Text className="text-white text-lg font-bold">
-        {isHidden ? "••••••" : `₹${account.currentBalance.toLocaleString("en-IN")}`}
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        className="text-lg font-bold"
+        style={{ color: account.currentBalance < 0 ? colors.expense : colors.textPrimary, fontVariant: ["tabular-nums"] }}
+      >
+        {money(account.currentBalance, { currency: account.currency })}
       </Text>
     </View>
   );
@@ -310,7 +345,8 @@ function AccountCard({ account, colors, isHidden }: { account: Account; colors: 
 
 // ─── Transaction Item ─────────────────────────────────────────────────────────
 
-function TransactionItem({ transaction, colors }: { transaction: TransactionWithMeta; colors: any }) {
+function TransactionItem({ transaction, colors, onPress }: { transaction: TransactionWithMeta; colors: any; onPress: () => void }) {
+  const money = useMoney();
   const { colors: COLORS } = useThemeStore();
 
   const typeColors: Record<string, string> = {
@@ -332,7 +368,8 @@ function TransactionItem({ transaction, colors }: { transaction: TransactionWith
   const isIncome = transaction.type === "income";
 
   return (
-    <View
+    <PressableScale accessibilityRole="button"
+      onPress={onPress}
       className="flex-row items-center rounded-2xl p-4 mb-3"
       style={{ backgroundColor: colors.surface, ...SHADOWS.sm }}
     >
@@ -371,11 +408,11 @@ function TransactionItem({ transaction, colors }: { transaction: TransactionWith
 </View>
       <Text
         className="text-sm font-bold"
-        style={{ color: isIncome ? colors.income : colors.expense }}
+        style={{ color: isIncome ? colors.income : colors.expense, fontVariant: ["tabular-nums"] }}
       >
-        {isIncome ? "+" : "-"}₹{transaction.amount.toLocaleString("en-IN")}
+        {money(isIncome ? transaction.amount : -transaction.amount, { signed: true, currency: transaction.accountCurrency })}
       </Text>
-    </View>
+    </PressableScale>
   );
 }
 

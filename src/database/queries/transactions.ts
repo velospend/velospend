@@ -274,6 +274,7 @@ export const getFilteredTransactionsWithMeta = (
   let query = `
     SELECT t.*,
       a.name as account_name,
+      a.currency as account_currency,
       c.name as category_name,
       c.icon as category_icon,
       c.color as category_color
@@ -311,6 +312,7 @@ export const getFilteredTransactionsWithMeta = (
   return rows.map((row) => ({
     ...mapTransaction(row),
     accountName: row.account_name || "Unknown",
+    accountCurrency: row.account_currency || undefined,
     categoryName: row.category_name || "",
     categoryIcon: row.category_icon || "",
     categoryColor: row.category_color || "",
@@ -325,6 +327,7 @@ export const getRecentTransactionsWithMeta = (
   const rows = db.getAllSync<any>(
     `SELECT t.*,
       a.name as account_name,
+      a.currency as account_currency,
       c.name as category_name,
       c.icon as category_icon,
       c.color as category_color
@@ -338,6 +341,7 @@ export const getRecentTransactionsWithMeta = (
   return rows.map((row) => ({
     ...mapTransaction(row),
     accountName: row.account_name || "Unknown",
+    accountCurrency: row.account_currency || undefined,
     categoryName: row.category_name || "",
     categoryIcon: row.category_icon || "",
     categoryColor: row.category_color || "",
@@ -354,6 +358,7 @@ export const searchTransactions = (
   const rows = db.getAllSync<any>(
     `SELECT t.*,
       a.name as account_name,
+      a.currency as account_currency,
       c.name as category_name,
       c.icon as category_icon,
       c.color as category_color
@@ -369,6 +374,7 @@ export const searchTransactions = (
   return rows.map((row) => ({
     ...mapTransaction(row),
     accountName: row.account_name || "Unknown",
+    accountCurrency: row.account_currency || undefined,
     categoryName: row.category_name || "",
     categoryIcon: row.category_icon || "",
     categoryColor: row.category_color || "",

@@ -5,6 +5,8 @@ import { NavigationContainer } from "@react-navigation/native";
 import { createTables, seedGuestUser } from "./src/database/schema";
 import RootNavigator from "./src/navigation";
 import { COLORS } from "./src/constants";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { usePrivacyStore } from "./src/store/usePrivacyStore";
 import { useThemeStore } from "./src/store/useThemeStore";
 
 export default function App() {
@@ -16,7 +18,7 @@ export default function App() {
       try {
         createTables();
         seedGuestUser();
-        await loadTheme();
+        await Promise.all([loadTheme(), usePrivacyStore.getState().loadPreference()]);
         console.log("✅ App initialized successfully");
       } catch (error) {
         console.error("❌ Initialization failed:", error);
@@ -52,9 +54,11 @@ export default function App() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <NavigationContainer>
-        <RootNavigator />
-      </NavigationContainer>
+      <SafeAreaProvider>
+        <NavigationContainer>
+          <RootNavigator />
+        </NavigationContainer>
+      </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }

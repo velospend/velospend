@@ -4,7 +4,6 @@ import {
   Text,
   TouchableOpacity,
   SectionList,
-  StatusBar,
   Alert,
 } from "react-native";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
@@ -15,6 +14,10 @@ import { useThemeStore } from "../../store/useThemeStore";
 import { getPlannersByUser, deletePlanner, getUsedAmountForRecord, getPlannerRecords } from "../../database/queries/planners";
 import { useUserStore } from "../../store/useUserStore";
 import { Planner, PlannerStackParamList } from "../../types";
+import { useMoney } from "../../hooks/useMoney";
+import ScreenHeader from "../../components/common/ScreenHeader";
+import PressableScale from "../../components/common/PressableScale";
+import { hapticDelete } from "../../utils/haptics";
 
 type PlannersNavProp = StackNavigationProp<PlannerStackParamList, "PlannersScreen">;
 
@@ -55,6 +58,7 @@ export default function PlannersScreen() {
           style: "destructive",
           onPress: () => {
             deletePlanner(planner.id);
+            hapticDelete();
             loadPlanners();
           },
         },
@@ -72,24 +76,23 @@ export default function PlannersScreen() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: COLORS.background }}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
 
       {/* Header */}
-      <View
-        className="px-5 pt-14 pb-5"
-        style={{ backgroundColor: COLORS.primary }}
+      <ScreenHeader
+        className="px-5 pb-3"
+        style={{ backgroundColor: COLORS.background }}
       >
         <View className="flex-row items-center justify-between">
-          <Text className="text-white text-2xl font-bold">Planners</Text>
-          <TouchableOpacity
+          <Text className="text-2xl font-bold" style={{ color: COLORS.textPrimary }}>Planners</Text>
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Add planner"
             onPress={() => navigation.navigate("AddPlannerScreen")}
-            className="w-10 h-10 rounded-full items-center justify-center"
-            style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+            className="w-11 h-11 rounded-full items-center justify-center"
+            style={{ backgroundColor: COLORS.gray200 }}
           >
-            <MaterialCommunityIcons name="plus" size={22} color="white" />
-          </TouchableOpacity>
+            <MaterialCommunityIcons name="plus" size={22} color={COLORS.textPrimary} />
+          </PressableScale>
         </View>
-      </View>
+      </ScreenHeader>
 
       {sections.length === 0 ? (
         <EmptyPlanners onAdd={() => navigation.navigate("AddPlannerScreen")} colors={COLORS} />
@@ -186,6 +189,7 @@ function PlannerCard({
   onDelete: () => void;
   colors: any;
 }) {
+  const money = useMoney();
   const typeColor = planner.type === "expense" ? colors.expense : colors.income;
   const progressColor = percent >= 100
     ? colors.error
@@ -194,8 +198,15 @@ function PlannerCard({
     : colors.income;
 
   return (
-    <TouchableOpacity
+    <PressableScale accessibilityRole="button"
       onPress={onPress}
+      accessibilityActions={[
+        { name: "edit", label: "Edit" },
+        { name: "delete", label: "Delete" },
+      ]}
+      onAccessibilityAction={(e) =>
+        e.nativeEvent.actionName === "edit" ? onEdit() : onDelete()
+      }
       className="rounded-2xl p-4 mb-3"
       style={{
         backgroundColor: colors.surface,
@@ -240,20 +251,20 @@ function PlannerCard({
           </View>
         </View>
         <View className="flex-row gap-2">
-          <TouchableOpacity
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel={`Edit ${planner.title}`} hitSlop={4}
             onPress={onEdit}
-            className="w-7 h-7 rounded-full items-center justify-center"
+            className="w-9 h-9 rounded-full items-center justify-center"
             style={{ backgroundColor: colors.primary + "20" }}
           >
             <MaterialCommunityIcons name="pencil" size={14} color={colors.primary} />
-          </TouchableOpacity>
-          <TouchableOpacity
+          </PressableScale>
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel={`Delete ${planner.title}`} hitSlop={4}
             onPress={onDelete}
-            className="w-7 h-7 rounded-full items-center justify-center"
+            className="w-9 h-9 rounded-full items-center justify-center"
             style={{ backgroundColor: colors.error + "20" }}
           >
             <MaterialCommunityIcons name="trash-can" size={14} color={colors.error} />
-          </TouchableOpacity>
+          </PressableScale>
         </View>
       </View>
 
@@ -261,14 +272,14 @@ function PlannerCard({
       <View className="flex-row justify-between mb-2">
         <Text className="text-xs" style={{ color: colors.textMuted }}>
           {planner.type === "expense" ? "Spent" : "Earned"}:{" "}
-          <Text className="font-bold" style={{ color: colors.textPrimary }}>
-            ₹{totalUsed.toLocaleString("en-IN")}
+          <Text className="font-bold" style={{ color: colors.textPrimary, fontVariant: ["tabular-nums"] }}>
+            {money(totalUsed)}
           </Text>
         </Text>
         <Text className="text-xs" style={{ color: colors.textMuted }}>
           Planned:{" "}
-          <Text className="font-bold" style={{ color: colors.textPrimary }}>
-            ₹{totalPlanned.toLocaleString("en-IN")}
+          <Text className="font-bold" style={{ color: colors.textPrimary, fontVariant: ["tabular-nums"] }}>
+            {money(totalPlanned)}
           </Text>
         </Text>
       </View>
@@ -292,7 +303,7 @@ function PlannerCard({
       >
         {percent.toFixed(1)}% {planner.type === "expense" ? "used" : "achieved"}
       </Text>
-    </TouchableOpacity>
+    </PressableScale>
   );
 }
 
@@ -318,7 +329,7 @@ function EmptyPlanners({ onAdd, colors }: { onAdd: () => void; colors: any }) {
       >
         Create a budget planner to track your spending and income goals
       </Text>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         onPress={onAdd}
         className="px-6 py-3 rounded-2xl"
         style={{ backgroundColor: colors.primary }}

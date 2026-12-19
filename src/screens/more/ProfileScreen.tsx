@@ -5,7 +5,6 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  StatusBar,
   KeyboardAvoidingView,
   Platform,
   Alert,
@@ -17,6 +16,8 @@ import { useThemeStore } from "../../store/useThemeStore";
 import { updateUser } from "../../database/queries/users";
 import { useUserStore } from "../../store/useUserStore";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import ScreenHeader from "../../components/common/ScreenHeader";
+import PressableScale from "../../components/common/PressableScale";
 
 export default function ProfileScreen() {
   const navigation = useNavigation();
@@ -100,32 +101,31 @@ export default function ProfileScreen() {
       style={{ backgroundColor: COLORS.background }}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
 
       {/* Header */}
-      <View
-        className="px-5 pt-14 pb-6"
-        style={{ backgroundColor: COLORS.primary }}
+      <ScreenHeader
+        className="px-5 pb-6"
+        style={{ backgroundColor: COLORS.background }}
       >
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center">
-            <TouchableOpacity
+            <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Go back"
               onPress={() => navigation.goBack()}
-              className="w-10 h-10 rounded-full items-center justify-center mr-3"
-              style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+              className="w-11 h-11 rounded-full items-center justify-center mr-3"
+              style={{ backgroundColor: COLORS.gray200 }}
             >
-              <MaterialCommunityIcons name="arrow-left" size={22} color="white" />
-            </TouchableOpacity>
-            <Text className="text-white text-xl font-bold">Profile</Text>
+              <MaterialCommunityIcons name="arrow-left" size={22} color={COLORS.textPrimary} />
+            </PressableScale>
+            <Text className="text-xl font-bold" style={{ color: COLORS.textPrimary }}>Profile</Text>
           </View>
           {!isEditing && (
-            <TouchableOpacity
+            <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Edit profile"
               onPress={() => setIsEditing(true)}
-              className="w-10 h-10 rounded-full items-center justify-center"
-              style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+              className="w-11 h-11 rounded-full items-center justify-center"
+              style={{ backgroundColor: COLORS.gray200 }}
             >
-              <MaterialCommunityIcons name="pencil" size={20} color="white" />
-            </TouchableOpacity>
+              <MaterialCommunityIcons name="pencil" size={20} color={COLORS.textPrimary} />
+            </PressableScale>
           )}
         </View>
 
@@ -133,31 +133,32 @@ export default function ProfileScreen() {
         <View className="items-center mt-4">
           <View
             className="w-20 h-20 rounded-full items-center justify-center mb-3"
-            style={{ backgroundColor: "rgba(255,255,255,0.25)" }}
+            style={{ backgroundColor: COLORS.gray200 }}
           >
-            <Text className="text-white text-3xl font-bold">
+            <Text className="text-3xl font-bold" style={{ color: COLORS.textPrimary }}>
               {getInitials()}
             </Text>
           </View>
           {!isEditing && (
             <>
-              <Text className="text-white text-xl font-bold">
+              <Text className="text-xl font-bold" style={{ color: COLORS.textPrimary }}>
                 {user?.name || "Guest"}
               </Text>
               {user?.email ? (
-                <Text className="text-white text-sm opacity-70 mt-1">
+                <Text className="text-sm mt-1" style={{ color: COLORS.textSecondary }}>
                   {user.email}
                 </Text>
               ) : null}
             </>
           )}
         </View>
-      </View>
+      </ScreenHeader>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
         {isEditing ? (
           /* Edit Mode */
@@ -190,7 +191,7 @@ export default function ProfileScreen() {
   >
     Date of Birth
   </Text>
-  <TouchableOpacity
+  <TouchableOpacity accessibilityRole="button"
     onPress={() => setShowDobPicker(true)}
     className="flex-row items-center rounded-xl px-3 py-3"
     style={{
@@ -255,7 +256,7 @@ export default function ProfileScreen() {
             </View>
 
             <View className="flex-row gap-3">
-              <TouchableOpacity
+              <PressableScale accessibilityRole="button"
                 onPress={handleCancel}
                 className="flex-1 py-4 rounded-2xl items-center"
                 style={{
@@ -270,8 +271,8 @@ export default function ProfileScreen() {
                 >
                   Cancel
                 </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </PressableScale>
+              <PressableScale accessibilityRole="button"
                 onPress={handleSave}
                 disabled={loading}
                 className="flex-1 py-4 rounded-2xl items-center"
@@ -283,7 +284,7 @@ export default function ProfileScreen() {
                 <Text className="text-white text-sm font-bold">
                   {loading ? "Saving..." : "Save Changes"}
                 </Text>
-              </TouchableOpacity>
+              </PressableScale>
             </View>
           </>
         ) : (

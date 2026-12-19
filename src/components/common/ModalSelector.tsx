@@ -2,7 +2,6 @@ import { useState, useMemo } from "react";
 import {
   View,
   Text,
-  Modal,
   TouchableOpacity,
   FlatList,
   TextInput,
@@ -11,6 +10,7 @@ import {
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { COLORS, SHADOWS } from "../../constants";
 import { useThemeStore } from "../../store/useThemeStore";
+import BottomSheet from "./BottomSheet";
 
 export interface ModalOption {
   id: string;
@@ -43,49 +43,12 @@ export default function ModalSelector({
   const filtered = useMemo(() => {
     if (!search.trim()) return options;
     return options.filter((o) =>
-      o.label.toLowerCase().includes(search.toLowerCase())
+      o.label.toLowerCase().includes(search.trim().toLowerCase())
     );
   }, [search, options]);
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent
-      onRequestClose={onClose}
-    >
-      <View
-        className="flex-1 justify-end"
-        style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
-      >
-        <View
-          className="rounded-t-3xl"
-          style={{ backgroundColor: COLORS.surface, maxHeight: "75%" }}
-        >
-          {/* Handle */}
-          <View className="items-center pt-3 pb-1">
-            <View
-              className="w-10 h-1 rounded-full"
-              style={{ backgroundColor: COLORS.gray300 }}
-            />
-          </View>
-
-          {/* Header */}
-          <View className="flex-row items-center justify-between px-5 py-3">
-            <Text
-              className="text-lg font-bold"
-              style={{ color: COLORS.textPrimary }}
-            >
-              {title}
-            </Text>
-            <TouchableOpacity onPress={onClose}>
-              <MaterialCommunityIcons
-                name="close"
-                size={24}
-                color={COLORS.gray400}
-              />
-            </TouchableOpacity>
-          </View>
+    <BottomSheet visible={visible} title={title} onClose={() => { setSearch(""); onClose(); }}>
 
           {/* Search */}
           <View className="px-5 mb-3">
@@ -105,13 +68,13 @@ export default function ModalSelector({
               <TextInput
                 value={search}
                 onChangeText={setSearch}
-                placeholder={`Search ${title.toLowerCase()}...`}
+                placeholder="Search"
                 placeholderTextColor={COLORS.textMuted}
                 className="flex-1 py-2.5 px-2 text-sm"
                 style={{ color: COLORS.textPrimary }}
               />
               {search.length > 0 && (
-                <TouchableOpacity onPress={() => setSearch("")}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear" hitSlop={12} onPress={() => setSearch("")}>
                   <MaterialCommunityIcons
                     name="close-circle"
                     size={18}
@@ -125,6 +88,7 @@ export default function ModalSelector({
           {/* Options List */}
           <FlatList
             data={filtered}
+            keyboardShouldPersistTaps="handled"
             keyExtractor={(item) => item.id}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
@@ -146,7 +110,8 @@ export default function ModalSelector({
             renderItem={({ item }) => {
               const isSelected = item.id === selectedId;
               return (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={[item.label, item.subtitle].filter(Boolean).join(", ")}
+                  accessibilityState={{ selected: isSelected }}
                   onPress={() => {
                     onSelect(item);
                     setSearch("");
@@ -199,8 +164,6 @@ export default function ModalSelector({
               );
             }}
           />
-        </View>
-      </View>
-    </Modal>
+      </BottomSheet>
   );
 }

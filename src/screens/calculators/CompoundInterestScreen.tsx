@@ -5,7 +5,6 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  StatusBar,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
@@ -13,6 +12,9 @@ import { useNavigation } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { COLORS, SHADOWS } from "../../constants";
 import { useThemeStore } from "../../store/useThemeStore";
+import { formatMoney } from "../../utils";
+import ScreenHeader from "../../components/common/ScreenHeader";
+import PressableScale from "../../components/common/PressableScale";
 
 const COMPOUND_FREQUENCIES = [
   { label: "Yearly", value: 1 },
@@ -34,7 +36,7 @@ export default function CompoundInterestScreen() {
     interest: number;
   } | null>(null);
 
-  const color = "#9B59B6";
+  const color = COLORS.link;
 
   const calculate = () => {
     const p = parseFloat(principal);
@@ -63,28 +65,28 @@ export default function CompoundInterestScreen() {
       style={{ backgroundColor: COLORS.background }}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <StatusBar barStyle="light-content" backgroundColor={color} />
 
-      <View className="px-5 pt-14 pb-5" style={{ backgroundColor: color }}>
+      <ScreenHeader className="px-5 pb-3" style={{ backgroundColor: COLORS.background }}>
         <View className="flex-row items-center">
-          <TouchableOpacity
+          <PressableScale scale={0.92} accessibilityRole="button" accessibilityLabel="Go back"
             onPress={() => navigation.goBack()}
-            className="w-10 h-10 rounded-full items-center justify-center mr-3"
-            style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+            className="w-11 h-11 rounded-full items-center justify-center mr-3"
+            style={{ backgroundColor: COLORS.gray200 }}
           >
-            <MaterialCommunityIcons name="arrow-left" size={22} color="white" />
-          </TouchableOpacity>
+            <MaterialCommunityIcons name="arrow-left" size={22} color={COLORS.textPrimary} />
+          </PressableScale>
           <View>
-            <Text className="text-white text-xl font-bold">Compound Interest</Text>
-            <Text className="text-white text-xs opacity-70">A = P(1 + r/n)^(nt)</Text>
+            <Text className="text-xl font-bold" style={{ color: COLORS.textPrimary }}>Compound Interest</Text>
+            <Text className="text-xs" style={{ color: COLORS.textSecondary }}>A = P(1 + r/n)^(nt)</Text>
           </View>
         </View>
-      </View>
+      </ScreenHeader>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
         {/* Result */}
         {result && (
@@ -95,20 +97,20 @@ export default function CompoundInterestScreen() {
             <Text className="text-sm font-semibold mb-1" style={{ color: COLORS.textSecondary }}>
               Maturity Amount
             </Text>
-            <Text className="text-4xl font-bold mb-3" style={{ color }}>
-              ₹{result.totalAmount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+            <Text className="text-4xl font-bold mb-3" style={{ color, fontVariant: ["tabular-nums"] }}>
+              {formatMoney(result.totalAmount)}
             </Text>
             <View className="flex-row gap-6">
               <View className="items-center">
                 <Text className="text-xs" style={{ color: COLORS.textMuted }}>Principal</Text>
-                <Text className="text-sm font-bold" style={{ color: COLORS.textPrimary }}>
-                  ₹{parseFloat(principal).toLocaleString("en-IN")}
+                <Text className="text-sm font-bold" style={{ color: COLORS.textPrimary, fontVariant: ["tabular-nums"] }}>
+                  {formatMoney(parseFloat(principal))}
                 </Text>
               </View>
               <View className="items-center">
                 <Text className="text-xs" style={{ color: COLORS.textMuted }}>Interest</Text>
-                <Text className="text-sm font-bold" style={{ color }}>
-                  ₹{result.interest.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                <Text className="text-sm font-bold" style={{ color, fontVariant: ["tabular-nums"] }}>
+                  {formatMoney(result.interest)}
                 </Text>
               </View>
             </View>
@@ -130,14 +132,14 @@ export default function CompoundInterestScreen() {
           </Text>
           <View className="flex-row flex-wrap gap-2">
             {COMPOUND_FREQUENCIES.map((f) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={f.value}
                 onPress={() => setFrequency(f.value)}
                 className="px-3 py-2 rounded-xl"
                 style={{
-                  backgroundColor: frequency === f.value ? color : COLORS.gray100,
+                  backgroundColor: frequency === f.value ? COLORS.primary : COLORS.gray100,
                   borderWidth: 1,
-                  borderColor: frequency === f.value ? color : COLORS.border,
+                  borderColor: frequency === f.value ? COLORS.primary : COLORS.border,
                 }}
               >
                 <Text
@@ -152,20 +154,20 @@ export default function CompoundInterestScreen() {
         </View>
 
         <View className="flex-row gap-3">
-          <TouchableOpacity
+          <PressableScale accessibilityRole="button"
             onPress={reset}
             className="flex-1 py-4 rounded-2xl items-center"
             style={{ backgroundColor: COLORS.gray100, borderWidth: 1, borderColor: COLORS.border }}
           >
             <Text className="text-sm font-bold" style={{ color: COLORS.textSecondary }}>Reset</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
+          </PressableScale>
+          <PressableScale accessibilityRole="button"
             onPress={calculate}
             className="flex-1 py-4 rounded-2xl items-center"
-            style={{ backgroundColor: color, ...SHADOWS.md }}
+            style={{ backgroundColor: COLORS.primary, ...SHADOWS.md }}
           >
             <Text className="text-white text-sm font-bold">Calculate</Text>
-          </TouchableOpacity>
+          </PressableScale>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

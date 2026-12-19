@@ -1,9 +1,7 @@
 import {
   View,
   Text,
-  TouchableOpacity,
   ScrollView,
-  StatusBar,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
@@ -11,6 +9,8 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { COLORS, SHADOWS } from "../../constants";
 import { useThemeStore } from "../../store/useThemeStore";
 import { CalculatorStackParamList } from "../../types";
+import ScreenHeader from "../../components/common/ScreenHeader";
+import PressableScale from "../../components/common/PressableScale";
 
 type CalcNavProp = StackNavigationProp<CalculatorStackParamList, "CalculatorsScreen">;
 
@@ -63,25 +63,24 @@ export default function CalculatorsScreen() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: COLORS.background }}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
 
       {/* Header */}
-      <View
-        className="px-5 pt-14 pb-5"
-        style={{ backgroundColor: COLORS.primary }}
+      <ScreenHeader
+        className="px-5 pb-3"
+        style={{ backgroundColor: COLORS.background }}
       >
-        <Text className="text-white text-2xl font-bold">Calculators</Text>
-        <Text className="text-white text-sm opacity-70 mt-1">
+        <Text className="text-2xl font-bold" style={{ color: COLORS.textPrimary }}>Calculators</Text>
+        <Text className="text-sm mt-1" style={{ color: COLORS.textSecondary }}>
           Financial tools to plan better
         </Text>
-      </View>
+      </ScreenHeader>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
       >
         {CALCULATORS.map((calc) => (
-          <TouchableOpacity
+          <PressableScale accessibilityRole="button"
             key={calc.id}
             onPress={() => navigation.navigate(calc.screen as any)}
             className="flex-row items-center rounded-2xl p-4 mb-3"
@@ -116,7 +115,7 @@ export default function CalculatorsScreen() {
               size={20}
               color={COLORS.gray400}
             />
-          </TouchableOpacity>
+          </PressableScale>
         ))}
       </ScrollView>
     </View>
