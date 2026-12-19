@@ -7,6 +7,7 @@ import RootNavigator from "./src/navigation";
 import { COLORS } from "./src/constants";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { usePrivacyStore } from "./src/store/usePrivacyStore";
+import { useMonthStartStore } from "./src/store/useMonthStartStore";
 import { useThemeStore } from "./src/store/useThemeStore";
 
 export default function App() {
@@ -18,7 +19,11 @@ export default function App() {
       try {
         createTables();
         seedGuestUser();
-        await Promise.all([loadTheme(), usePrivacyStore.getState().loadPreference()]);
+        await Promise.all([
+          loadTheme(),
+          usePrivacyStore.getState().loadPreference(),
+          useMonthStartStore.getState().loadStartDay(),
+        ]);
         console.log("✅ App initialized successfully");
       } catch (error) {
         console.error("❌ Initialization failed:", error);

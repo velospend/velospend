@@ -14,6 +14,7 @@ import { APP_VERSION, COLORS, SHADOWS, CURRENCIES } from "../../constants";
 import { archiveOldTransactions } from "../../database/queries/transactions";
 import { getDatabase } from "../../database/db";
 import { useUserStore } from "../../store/useUserStore";
+import { useMonthStartStore } from "../../store/useMonthStartStore";
 import { useThemeStore } from "../../store/useThemeStore";
 import ScreenHeader from "../../components/common/ScreenHeader";
 import PressableScale from "../../components/common/PressableScale";
@@ -37,6 +38,7 @@ export default function SettingsScreen() {
   const { colors: COLORS } = useThemeStore();
   const { user, loadUser } = useUserStore();
   const { mode: currentTheme, setTheme } = useThemeStore();
+  const { startDay, loadStartDay } = useMonthStartStore();
 
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(false);
@@ -128,6 +130,7 @@ export default function SettingsScreen() {
                       db.execSync(`DELETE FROM accounts;`);
                       db.execSync(`DELETE FROM categories WHERE is_default = 0;`);
                       await AsyncStorage.removeItem(SETTINGS_KEY);
+                      await loadStartDay();
                       loadUser();
                       Alert.alert("Done", "All data has been cleared.");
                     } catch (error) {
@@ -218,7 +221,7 @@ export default function SettingsScreen() {
 </View>
 
         {/* Currency */}
-<SectionTitle title="Currency" />
+<SectionTitle title="Preferences" />
 <View
   className="rounded-2xl overflow-hidden mb-4"
   style={{ backgroundColor: COLORS.surface, ...SHADOWS.sm }}
@@ -247,6 +250,34 @@ export default function SettingsScreen() {
       </Text>
       <Text className="text-xs mt-0.5" style={{ color: COLORS.textMuted }}>
         {CURRENCIES.find((c) => c.value === settings.currency)?.label || "Indian Rupee"}
+      </Text>
+    </View>
+    <MaterialCommunityIcons
+      name="chevron-right"
+      size={20}
+      color={COLORS.gray400}
+    />
+  </TouchableOpacity>
+  <TouchableOpacity accessibilityRole="button"
+    onPress={() => (navigation as any).navigate("MonthStartScreen")}
+    className="flex-row items-center px-4 py-4"
+    style={{ borderTopWidth: 1, borderTopColor: COLORS.border }}
+  >
+    <View
+      className="w-8 h-8 rounded-full items-center justify-center mr-3"
+      style={{ backgroundColor: COLORS.primary + "20" }}
+    >
+      <MaterialCommunityIcons name="calendar-start" size={18} color={COLORS.link} />
+    </View>
+    <View className="flex-1">
+      <Text
+        className="text-sm font-semibold"
+        style={{ color: COLORS.textPrimary }}
+      >
+        Month starts on
+      </Text>
+      <Text className="text-xs mt-0.5" style={{ color: COLORS.textMuted }}>
+        Day {startDay}
       </Text>
     </View>
     <MaterialCommunityIcons

@@ -42,6 +42,7 @@ import {
   PlannerStackParamList,
   MoreStackParamList,
 } from "../types";
+import MonthStartScreen from "../screens/more/MonthStartScreen";
 import CurrencyScreen from "../screens/more/CurrencyScreen";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useThemeStore } from "../store/useThemeStore";
@@ -76,6 +77,7 @@ function HomeStackNavigator() {
       <HomeStack.Screen name="EditInvestmentScreen" component={AddInvestmentScreen} />
       <HomeStack.Screen name="ProfileScreen" component={ProfileScreen} />
       <HomeStack.Screen name="SettingsScreen" component={SettingsScreen} />
+      <HomeStack.Screen name="MonthStartScreen" component={MonthStartScreen} />
       <HomeStack.Screen name="CurrencyScreen" component={CurrencyScreen} />
       <HomeStack.Screen name="MoreScreen" component={MoreScreen} />
     </HomeStack.Navigator>
