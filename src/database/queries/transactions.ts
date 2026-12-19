@@ -67,6 +67,7 @@ export const getRecentTransactions = (
   return rows.map(mapTransaction);
 };
 
+/** Archived ones included, so the list adds up to the planner's total. */
 export const getTransactionsByPlanner = (
   plannerId: string,
   categoryId: string
@@ -74,7 +75,7 @@ export const getTransactionsByPlanner = (
   const db = getDatabase();
   const rows = db.getAllSync<any>(
     `SELECT * FROM transactions
-     WHERE planner_id = ? AND category_id = ? AND is_archived = 0
+     WHERE planner_id = ? AND category_id = ?
      ORDER BY date_time DESC`,
     [plannerId, categoryId]
   );

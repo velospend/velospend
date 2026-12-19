@@ -38,49 +38,59 @@ export interface AccountBalance {
   percentage: number;
 }
 
+// Archived transactions count here: archiving only hides them from lists.
+// Currencies are never added together, so every report is for one currency,
+// which is that of the transaction's account.
+
+/** Currencies that have something to report, most used first. */
+export const getReportCurrencies = (userId: string): string[] =>
+  getDatabase()
+    .getAllSync<{ currency: string }>(
+      `SELECT a.currency FROM transactions t
+       JOIN accounts a ON a.id = t.account_id
+       WHERE t.user_id = ? AND t.type != 'self_transfer'
+       GROUP BY a.currency
+       ORDER BY COUNT(*) DESC, a.currency`,
+      [userId]
+    )
+    .map((row) => row.currency);
+
 export const getReportSummary = (
   userId: string,
   startDate: string,
-  endDate: string
+  endDate: string,
+  currency: string
 ): ReportSummary => {
-  const db = getDatabase();
-
-  const income = db.getFirstSync<any>(
-    `SELECT COALESCE(SUM(amount), 0) as total FROM transactions
-     WHERE user_id = ? AND type = 'income' AND is_archived = 0
-     AND date_time >= ? AND date_time <= ?`,
-    [userId, startDate, endDate]
+  const rows = getDatabase().getAllSync<{ type: string; total: number }>(
+    `SELECT t.type, SUM(t.amount) as total FROM transactions t
+     JOIN accounts a ON a.id = t.account_id
+     WHERE t.user_id = ? AND a.currency = ?
+     AND t.date_time >= ? AND t.date_time <= ?
+     GROUP BY t.type`,
+    [userId, currency, startDate, endDate]
   );
+  const totalOf = (type: string) => rows.find((row) => row.type === type)?.total ?? 0;
 
-  const expense = db.getFirstSync<any>(
-    `SELECT COALESCE(SUM(amount), 0) as total FROM transactions
-     WHERE user_id = ? AND type = 'expense' AND is_archived = 0
-     AND date_time >= ? AND date_time <= ?`,
-    [userId, startDate, endDate]
-  );
-
-  const investment = db.getFirstSync<any>(
-    `SELECT COALESCE(SUM(amount), 0) as total FROM transactions
-     WHERE user_id = ? AND type = 'investment' AND is_archived = 0
-     AND date_time >= ? AND date_time <= ?`,
-    [userId, startDate, endDate]
-  );
-
-  const totalIncome = income?.total ?? 0;
-  const totalExpense = expense?.total ?? 0;
-  const totalInvestment = investment?.total ?? 0;
+  const totalIncome = totalOf("income");
+  const totalExpense = totalOf("expense");
+  const totalInvestment = totalOf("investment");
   const savings = totalIncome - totalExpense - totalInvestment;
 
   return { totalIncome, totalExpense, totalInvestment, savings };
 };
 
 /** One entry per period, including the ones with no transactions. */
-export const getMonthlySummary = (userId: string, periods: Period[]): MonthlySummary[] =>
+export const getMonthlySummary = (
+  userId: string,
+  periods: Period[],
+  currency: string
+): MonthlySummary[] =>
   periods.map(({ start, end }) => {
     const { totalIncome, totalExpense } = getReportSummary(
       userId,
       start.toISOString(),
-      end.toISOString()
+      end.toISOString(),
+      currency
     );
     return { start, income: totalIncome, expense: totalExpense };
   });
@@ -89,7 +99,8 @@ export const getCategorySummary = (
   userId: string,
   startDate: string,
   endDate: string,
-  type: "expense" | "income"
+  type: "expense" | "income",
+  currency: string
 ): CategorySummary[] => {
   const db = getDatabase();
 
@@ -101,13 +112,14 @@ export const getCategorySummary = (
       c.icon as category_icon,
       SUM(t.amount) as total
      FROM transactions t
+     JOIN accounts a ON a.id = t.account_id
      LEFT JOIN categories c ON t.category_id = c.id
-     WHERE t.user_id = ? AND t.type = ? AND t.is_archived = 0
+     WHERE t.user_id = ? AND t.type = ? AND a.currency = ?
      AND t.date_time >= ? AND t.date_time <= ?
      AND t.category_id IS NOT NULL
      GROUP BY t.category_id
      ORDER BY total DESC`,
-    [userId, type, startDate, endDate]
+    [userId, type, currency, startDate, endDate]
   );
 
   const grandTotal = rows.reduce((sum: number, row: any) => sum + row.total, 0);
@@ -125,55 +137,28 @@ export const getCategorySummary = (
 export const getDailyData = (
   userId: string,
   startDate: string,
-  endDate: string
-): DailyData[] => {
-  const db = getDatabase();
-
-  const rows = db.getAllSync<any>(
-    `SELECT 
-      date(date_time, 'localtime') as date,
-      SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END) as income,
-      SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END) as expense
-     FROM transactions
-     WHERE user_id = ? AND is_archived = 0
-     AND date_time >= ? AND date_time <= ?
-     GROUP BY date(date_time, 'localtime')
+  endDate: string,
+  currency: string
+): DailyData[] =>
+  getDatabase().getAllSync<DailyData>(
+    `SELECT
+      date(t.date_time, 'localtime') as date,
+      SUM(CASE WHEN t.type = 'income' THEN t.amount ELSE 0 END) as income,
+      SUM(CASE WHEN t.type = 'expense' THEN t.amount ELSE 0 END) as expense
+     FROM transactions t
+     JOIN accounts a ON a.id = t.account_id
+     WHERE t.user_id = ? AND a.currency = ?
+     AND t.date_time >= ? AND t.date_time <= ?
+     GROUP BY date(t.date_time, 'localtime')
      ORDER BY date ASC`,
-    [userId, startDate, endDate]
+    [userId, currency, startDate, endDate]
   );
-
-  return rows.map((row) => ({
-    date: row.date,
-    income: row.income ?? 0,
-    expense: row.expense ?? 0,
-  }));
-};
-
-export const getAccountBalances = (userId: string): AccountBalance[] => {
-  const db = getDatabase();
-
-  const rows = db.getAllSync<any>(
-    `SELECT id, name, type, current_balance FROM accounts
-     WHERE user_id = ? AND is_active = 1
-     ORDER BY current_balance DESC`,
-    [userId]
-  );
-
-  const total = rows.reduce((sum: number, row: any) => sum + row.current_balance, 0);
-
-  return rows.map((row) => ({
-    accountId: row.id,
-    accountName: row.name,
-    accountType: row.type,
-    balance: row.current_balance,
-    percentage: total > 0 ? (row.current_balance / total) * 100 : 0,
-  }));
-};
 
 export const getAccountSpending = (
   userId: string,
   startDate: string,
-  endDate: string
+  endDate: string,
+  currency: string
 ): AccountBalance[] => {
   const db = getDatabase();
 
@@ -185,13 +170,12 @@ export const getAccountSpending = (
       COALESCE(SUM(CASE WHEN t.type = 'expense' THEN t.amount ELSE 0 END), 0) as balance
      FROM accounts a
      LEFT JOIN transactions t ON a.id = t.account_id
-       AND t.is_archived = 0
        AND t.date_time >= ?
        AND t.date_time <= ?
-     WHERE a.user_id = ? AND a.is_active = 1
+     WHERE a.user_id = ? AND a.currency = ?
      GROUP BY a.id
      ORDER BY balance DESC`,
-    [startDate, endDate, userId]
+    [startDate, endDate, userId, currency]
   );
 
   const total = rows.reduce((sum: number, row: any) => sum + row.balance, 0);

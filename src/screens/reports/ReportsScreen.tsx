@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { createContext, useCallback, useContext, useState } from "react";
 import {
   View,
   Text,
@@ -9,7 +9,8 @@ import {
 import { useFocusEffect } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { COLORS, SHADOWS } from "../../constants";
+import { COLORS, DEFAULT_CURRENCY, SHADOWS } from "../../constants";
+import { getCurrencySymbol, MoneyOptions } from "../../utils";
 import { useThemeStore } from "../../store/useThemeStore";
 import {
   getReportSummary,
@@ -19,9 +20,10 @@ import {
   MonthlySummary,
   CategorySummary,
   getAccountSpending,
+  getReportCurrencies,
 } from "../../database/queries/reports";
 import { useUserStore } from "../../store/useUserStore";
-import { getDailyData, getAccountBalances, DailyData, AccountBalance } from "../../database/queries/reports";
+import { getDailyData, DailyData, AccountBalance } from "../../database/queries/reports";
 import { Svg, Path, Circle, Line, Text as SvgText, G, Rect } from "react-native-svg";
 import { useMonthStartStore } from "../../store/useMonthStartStore";
 import {
@@ -37,6 +39,15 @@ import BottomSheet from "../../components/common/BottomSheet";
 import PressableScale from "../../components/common/PressableScale";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
+
+/** The one currency this report is showing. */
+const ReportCurrency = createContext<string>(DEFAULT_CURRENCY);
+
+const useReportMoney = () => {
+  const money = useMoney();
+  const currency = useContext(ReportCurrency);
+  return (amount: number, options?: MoneyOptions) => money(amount, { ...options, currency });
+};
 
 const PERIODS: { label: string; value: ReportKind | "custom" }[] = [
   { label: "Month", value: "this_month" },
@@ -81,17 +92,24 @@ export default function ReportsScreen() {
   const rangeStart = range.start.toISOString();
   const rangeEnd = range.end.toISOString();
 
+  const [currencies, setCurrencies] = useState<string[]>([]);
+  const [chosenCurrency, setChosenCurrency] = useState("");
+  const currency = currencies.includes(chosenCurrency)
+    ? chosenCurrency
+    : currencies[0] ?? DEFAULT_CURRENCY;
+
   const loadReports = useCallback(() => {
     if (!user) return;
+    setCurrencies(getReportCurrencies(user.id)); // loads again below if this changes `currency`
     const periods = periodsBetween(new Date(rangeStart), new Date(rangeEnd), startDay);
 
-    setSummary(getReportSummary(user.id, rangeStart, rangeEnd));
-    setMonthlySummary(getMonthlySummary(user.id, periods));
-    setExpenseCategories(getCategorySummary(user.id, rangeStart, rangeEnd, "expense"));
-    setIncomeCategories(getCategorySummary(user.id, rangeStart, rangeEnd, "income"));
-    setDailyData(getDailyData(user.id, rangeStart, rangeEnd));
-    setAccountBalances(getAccountSpending(user.id, rangeStart, rangeEnd));
-  }, [user, rangeStart, rangeEnd, startDay]);
+    setSummary(getReportSummary(user.id, rangeStart, rangeEnd, currency));
+    setMonthlySummary(getMonthlySummary(user.id, periods, currency));
+    setExpenseCategories(getCategorySummary(user.id, rangeStart, rangeEnd, "expense", currency));
+    setIncomeCategories(getCategorySummary(user.id, rangeStart, rangeEnd, "income", currency));
+    setDailyData(getDailyData(user.id, rangeStart, rangeEnd, currency));
+    setAccountBalances(getAccountSpending(user.id, rangeStart, rangeEnd, currency));
+  }, [user, rangeStart, rangeEnd, startDay, currency]);
 
   useFocusEffect(
     useCallback(() => {
@@ -104,6 +122,7 @@ export default function ReportsScreen() {
     : incomeCategories;
 
   return (
+    <ReportCurrency.Provider value={currency}>
     <View className="flex-1" style={{ backgroundColor: COLORS.background }}>
 
       {/* Header */}
@@ -148,11 +167,40 @@ export default function ReportsScreen() {
           })}
         </ScrollView>
 
-        <Text className="text-xs mt-2" style={{ color: COLORS.textSecondary }}>
-          {range.start.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
-          {" → "}
-          {range.end.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
-        </Text>
+        <View className="flex-row items-center mt-2" style={{ minHeight: 32 }}>
+          <Text className="flex-1 text-xs" style={{ color: COLORS.textSecondary }}>
+            {range.start.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+            {" → "}
+            {range.end.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+          </Text>
+          {currencies.length > 1 && (
+            <View className="flex-row rounded-full" style={{ backgroundColor: COLORS.gray200 }}>
+              {currencies.map((c) => (
+                <TouchableOpacity
+                  key={c}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Show ${c}`}
+                  accessibilityState={{ selected: c === currency }}
+                  hitSlop={{ top: 6, bottom: 6 }}
+                  onPress={() => setChosenCurrency(c)}
+                  className="items-center justify-center rounded-full px-3"
+                  style={{
+                    height: 32,
+                    minWidth: 44,
+                    backgroundColor: c === currency ? COLORS.primary : "transparent",
+                  }}
+                >
+                  <Text
+                    className="text-xs font-bold"
+                    style={{ color: c === currency ? COLORS.textWhite : COLORS.textSecondary }}
+                  >
+                    {getCurrencySymbol(c)}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+        </View>
       </ScreenHeader>
 
       <ScrollView
@@ -468,7 +516,7 @@ export default function ReportsScreen() {
                     className="text-sm font-bold"
                     style={{ color: COLORS.expense, fontVariant: ["tabular-nums"] }}
                   >
-                    {money(cat.total)}
+                    {money(cat.total, { currency })}
                   </Text>
                   <Text className="text-xs" style={{ color: COLORS.textMuted }}>
                     {cat.percentage.toFixed(1)}%
@@ -565,6 +613,7 @@ export default function ReportsScreen() {
             </View>
       </BottomSheet>
     </View>
+    </ReportCurrency.Provider>
   );
 }
 
@@ -583,7 +632,7 @@ function SummaryCard({
   icon: string;
   colors: any;
 }) {
-  const money = useMoney();
+  const money = useReportMoney();
   return (
     <View
       className="rounded-2xl p-3 mb-4"
@@ -629,7 +678,7 @@ function DonutChart({
   categories: CategorySummary[];
   colors: any;
 }) {
-  const money = useMoney();
+  const money = useReportMoney();
   const total = categories.reduce((sum, c) => sum + c.total, 0);
   const top5 = categories.slice(0, 5);
   const size = 160;
@@ -738,7 +787,7 @@ function HorizontalBarChart({
   categories: CategorySummary[];
   colors: any;
 }) {
-  const money = useMoney();
+  const money = useReportMoney();
   const top5 = categories.slice(0, 5);
 
   return (
@@ -796,7 +845,7 @@ function HorizontalBarChart({
 
 function CustomBarChart({ data }: { data: MonthlySummary[] }) {
   const { colors: COLORS } = useThemeStore();
-  const money = useMoney();
+  const money = useReportMoney();
   const chartWidth = SCREEN_WIDTH - 64;
   const chartHeight = 180;
   const paddingLeft = 50;
@@ -901,7 +950,7 @@ function CustomBarChart({ data }: { data: MonthlySummary[] }) {
 // ─── Daily Line Chart ─────────────────────────────────────────────────────────
 
 function DailyLineChart({ data, colors }: { data: DailyData[]; colors: any }) {
-  const money = useMoney();
+  const money = useReportMoney();
   const chartWidth = SCREEN_WIDTH - 64;
   const chartHeight = 180;
   const paddingLeft = 45;
@@ -1039,7 +1088,7 @@ function DailyLineChart({ data, colors }: { data: DailyData[]; colors: any }) {
 // ─── Account Donut Chart ──────────────────────────────────────────────────────
 
 function AccountDonutChart({ balances, colors }: { balances: AccountBalance[]; colors: any }) {
-  const money = useMoney();
+  const money = useReportMoney();
   const total = balances.reduce((sum, b) => sum + b.balance, 0);
   const size = 160;
   const cx = size / 2;
@@ -1124,7 +1173,7 @@ function AccountDonutChart({ balances, colors }: { balances: AccountBalance[]; c
 // ─── Account Bar Chart ────────────────────────────────────────────────────────
 
 function AccountBarChart({ balances, colors }: { balances: AccountBalance[]; colors: any }) {
-  const money = useMoney();
+  const money = useReportMoney();
   const accountColors = [
     "#6C63FF", "#2ECC71", "#F39C12", "#3498DB",
     "#E74C3C", "#9B59B6", "#1ABC9C", "#E67E22",
