@@ -1,5 +1,5 @@
 import { getDatabase } from "../db";
-import { Transaction, TransactionWithMeta } from "../../types";
+import { Transaction, TransactionType, TransactionWithMeta } from "../../types";
 import uuid from "react-native-uuid";
 import { updateAccountBalance } from "./accounts";
 
@@ -134,6 +134,33 @@ const mapTransaction = (row: any): Transaction => ({
   isArchived: row.is_archived === 1,
   createdAt: row.created_at,
 });
+
+/** The active account last used for this type, or for any type if there is none. */
+export const getLastAccountId = (userId: string, type: TransactionType): string | null =>
+  getDatabase().getFirstSync<{ account_id: string }>(
+    `SELECT t.account_id FROM transactions t
+     JOIN accounts a ON a.id = t.account_id AND a.is_active = 1
+     WHERE t.user_id = ?
+     ORDER BY t.type = ? DESC, t.created_at DESC LIMIT 1`,
+    [userId, type]
+  )?.account_id ?? null;
+
+/** Categories by how often they were used since a date, most used first. */
+export const getTopCategoryIds = (
+  userId: string,
+  type: TransactionType,
+  since: string,
+  limit: number
+): string[] =>
+  getDatabase()
+    .getAllSync<{ category_id: string }>(
+      `SELECT category_id FROM transactions
+       WHERE user_id = ? AND type = ? AND date_time >= ? AND category_id IS NOT NULL
+       GROUP BY category_id
+       ORDER BY COUNT(*) DESC, MAX(date_time) DESC LIMIT ?`,
+      [userId, type, since, limit]
+    )
+    .map((row) => row.category_id);
 
 export const getPreviousNotes = (userId: string): string[] => {
   const db = getDatabase();

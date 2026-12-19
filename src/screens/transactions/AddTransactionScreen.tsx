@@ -11,7 +11,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { COLORS, SHADOWS } from "../../constants";
 import { useThemeStore } from "../../store/useThemeStore";
-import { getTransactionById, updateTransaction, getPreviousNotes, createTransaction } from "../../database/queries/transactions";
+import { getTransactionById, updateTransaction, getPreviousNotes, createTransaction, getLastAccountId, getTopCategoryIds } from "../../database/queries/transactions";
 import { getCategoriesByUser } from "../../database/queries/categories";
 import { getAccountsByUser } from "../../database/queries/accounts";
 import { getPlannersByUser } from "../../database/queries/planners";
@@ -38,6 +38,9 @@ const TRANSACTION_TYPES: Segment<TransactionType>[] = [
   { value: "self_transfer", label: "Transfer", colorKey: "transfer", icon: "swap-horizontal" },
 ];
 
+const COMMON_CATEGORY_DAYS = 90;
+const COMMON_CATEGORY_COUNT = 5;
+
 export default function AddTransactionScreen() {
   const money = useMoney();
   const navigation = useNavigation();
@@ -62,12 +65,14 @@ export default function AddTransactionScreen() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
   const [selectedToAccount, setSelectedToAccount] = useState<Account | null>(null);
+  const [accountChosen, setAccountChosen] = useState(false); // by the user, so keep it
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [showToAccountModal, setShowToAccountModal] = useState(false);
 
   // ─── Category ──────────────────────────────────────────────────────────────
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
+  const [commonCategories, setCommonCategories] = useState<Category[]>([]);
   const [showCategoryModal, setShowCategoryModal] = useState(false);
 
   // ─── Planner ───────────────────────────────────────────────────────────────
@@ -97,12 +102,28 @@ export default function AddTransactionScreen() {
     if (!user) return;
     if (type === "self_transfer") return;
     const catType = type === "investment" ? "investment" : type === "income" ? "income" : "expense";
-    setCategories(getCategoriesByUser(user.id, catType));
-    if (!isEditing) {
-    setSelectedCategory(null);
-    setSelectedPlanner(null);
-  }
+    const all = getCategoriesByUser(user.id, catType);
+    setCategories(all);
+
+    const since = new Date();
+    since.setDate(since.getDate() - COMMON_CATEGORY_DAYS);
+    const used = getTopCategoryIds(user.id, type, since.toISOString(), COMMON_CATEGORY_COUNT)
+      .map((id) => all.find((c) => c.id === id))
+      .filter((c): c is Category => !!c);
+    setCommonCategories(
+      [...used, ...all.filter((c) => !used.includes(c))].slice(0, COMMON_CATEGORY_COUNT)
+    );
   }, [type, user]);
+
+  // start with the account last used for this type
+  useEffect(() => {
+    if (!user || isEditing || accountChosen) return;
+    const active = getAccountsByUser(user.id);
+    const lastId = getLastAccountId(user.id, type);
+    setSelectedAccount(
+      active.find((a) => a.id === lastId) ?? (active.length === 1 ? active[0] : null)
+    );
+  }, [type, user, isEditing, accountChosen]);
 
   // pre-fill data if editing
 useEffect(() => {
@@ -415,6 +436,20 @@ useEffect(() => {
         {/* Category — hidden for self transfer */}
         {type !== "self_transfer" && (
           <SectionCard title="Category" colors={COLORS}>
+            <View className="flex-row flex-wrap mb-3" style={{ gap: 8 }}>
+              {commonCategories.map((cat) => (
+                <Chip
+                  key={cat.id}
+                  label={cat.name}
+                  icon={cat.icon}
+                  iconColor={cat.color}
+                  selected={cat.id === selectedCategory?.id}
+                  activeColor={activeColor}
+                  onPress={() => setSelectedCategory(cat)}
+                  colors={COLORS}
+                />
+              ))}
+            </View>
             <TouchableOpacity accessibilityRole="button"
               onPress={() => setShowCategoryModal(true)}
               className="flex-row items-center rounded-xl px-3 py-3"
@@ -450,7 +485,7 @@ useEffect(() => {
                     : COLORS.textMuted,
                 }}
               >
-                {selectedCategory ? selectedCategory.name : "Select category..."}
+                {selectedCategory ? selectedCategory.name : "All categories"}
               </Text>
               <MaterialCommunityIcons
                 name="chevron-down"
@@ -658,7 +693,10 @@ useEffect(() => {
         title="Select Account"
         options={accountOptions}
         selectedId={selectedAccount?.id}
-        onSelect={(opt) => setSelectedAccount(accounts.find((a) => a.id === opt.id) || null)}
+        onSelect={(opt) => {
+          setAccountChosen(true);
+          setSelectedAccount(accounts.find((a) => a.id === opt.id) || null);
+        }}
         onClose={() => setShowAccountModal(false)}
       />
 
@@ -690,6 +728,51 @@ useEffect(() => {
         onClose={() => setShowPlannerModal(false)}
       />
       </View>
+  );
+}
+
+// ─── Chip ─────────────────────────────────────────────────────────────────────
+
+function Chip({
+  label,
+  icon,
+  iconColor,
+  selected,
+  activeColor,
+  onPress,
+  colors,
+}: {
+  label: string;
+  icon: string;
+  iconColor: string;
+  selected: boolean;
+  activeColor: string;
+  onPress: () => void;
+  colors: any;
+}) {
+  return (
+    <PressableScale
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      className="flex-row items-center rounded-full px-3"
+      style={{
+        height: 40,
+        maxWidth: "100%",
+        backgroundColor: selected ? activeColor + "20" : colors.gray100,
+        borderWidth: 1,
+        borderColor: selected ? activeColor : colors.border,
+      }}
+    >
+      <MaterialCommunityIcons name={icon as any} size={16} color={iconColor} />
+      <Text
+        className="text-xs font-semibold ml-1.5"
+        style={{ color: colors.textPrimary, flexShrink: 1 }}
+        numberOfLines={1}
+      >
+        {label}
+      </Text>
+    </PressableScale>
   );
 }
 
