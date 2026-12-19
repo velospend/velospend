@@ -191,6 +191,7 @@ export type HomeStackParamList = {
   ProfileScreen: undefined;
   SettingsScreen: undefined;
   MoreScreen: undefined;
+  ArchivedScreen: undefined;
   MonthStartScreen: undefined;
   CurrencyScreen: undefined;
 };

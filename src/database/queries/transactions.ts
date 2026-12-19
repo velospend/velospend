@@ -109,15 +109,42 @@ export const deleteTransaction = (id: string): void => {
   });
 };
 
-export const archiveOldTransactions = (userId: string): void => {
-  const db = getDatabase();
+/** Transactions before this moment are old enough to archive. */
+export const getArchiveCutoff = (): Date => {
   const sixMonthsAgo = new Date();
   sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
-  db.runSync(
+  return sixMonthsAgo;
+};
+
+/** How many transactions archiving would hide. */
+export const countTransactionsBefore = (userId: string, date: Date): number =>
+  getDatabase().getFirstSync<{ count: number }>(
+    `SELECT COUNT(*) as count FROM transactions
+     WHERE user_id = ? AND date_time < ? AND is_archived = 0`,
+    [userId, date.toISOString()]
+  )?.count ?? 0;
+
+// Archiving and restoring only hide and show: balances always include both.
+
+export const archiveOldTransactions = (userId: string, before: Date): void => {
+  getDatabase().runSync(
     `UPDATE transactions SET is_archived = 1
      WHERE user_id = ? AND date_time < ? AND is_archived = 0`,
-    [userId, sixMonthsAgo.toISOString()]
+    [userId, before.toISOString()]
   );
+};
+
+export const countArchivedTransactions = (userId: string): number =>
+  getDatabase().getFirstSync<{ count: number }>(
+    `SELECT COUNT(*) as count FROM transactions WHERE user_id = ? AND is_archived = 1`,
+    [userId]
+  )?.count ?? 0;
+
+export const restoreTransactions = (ids: string[]): void => {
+  const db = getDatabase();
+  db.withTransactionSync(() => {
+    ids.forEach((id) => db.runSync(`UPDATE transactions SET is_archived = 0 WHERE id = ?`, [id]));
+  });
 };
 
 const mapTransaction = (row: any): Transaction => ({
@@ -376,9 +403,11 @@ export const getRecentTransactionsWithMeta = (
   }));
 };
 
-export const searchTransactions = (
+/** Matches note, description, category and account. An empty search returns everything. */
+const findTransactions = (
   userId: string,
-  query: string
+  query: string,
+  archived: boolean
 ): TransactionWithMeta[] => {
   const db = getDatabase();
   const searchQuery = `%${query}%`;
@@ -393,10 +422,10 @@ export const searchTransactions = (
      FROM transactions t
      LEFT JOIN accounts a ON t.account_id = a.id
      LEFT JOIN categories c ON t.category_id = c.id
-     WHERE t.user_id = ? AND t.is_archived = 0
-     AND (t.note LIKE ? OR t.description LIKE ? OR c.name LIKE ? OR a.name LIKE ?)
+     WHERE t.user_id = ? AND t.is_archived = ?
+     AND (t.note LIKE ? OR t.description LIKE ? OR c.name LIKE ? OR a.name LIKE ? OR ? = '%%')
      ORDER BY t.date_time DESC`,
-    [userId, searchQuery, searchQuery, searchQuery, searchQuery]
+    [userId, archived ? 1 : 0, searchQuery, searchQuery, searchQuery, searchQuery, searchQuery]
   );
 
   return rows.map((row) => ({
@@ -408,3 +437,9 @@ export const searchTransactions = (
     categoryColor: row.category_color || "",
   }));
 };
+
+export const searchTransactions = (userId: string, query: string): TransactionWithMeta[] =>
+  findTransactions(userId, query, false);
+
+export const getArchivedTransactions = (userId: string, search: string): TransactionWithMeta[] =>
+  findTransactions(userId, search.trim(), true);

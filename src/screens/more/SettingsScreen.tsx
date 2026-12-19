@@ -11,7 +11,12 @@ import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { APP_VERSION, COLORS, SHADOWS, CURRENCIES } from "../../constants";
-import { archiveOldTransactions } from "../../database/queries/transactions";
+import {
+  archiveOldTransactions,
+  countArchivedTransactions,
+  countTransactionsBefore,
+  getArchiveCutoff,
+} from "../../database/queries/transactions";
 import { getDatabase } from "../../database/db";
 import { useUserStore } from "../../store/useUserStore";
 import { useMonthStartStore } from "../../store/useMonthStartStore";
@@ -42,6 +47,7 @@ export default function SettingsScreen() {
 
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(false);
+  const [archivedCount, setArchivedCount] = useState(0);
 
   const loadSettings = async () => {
     try {
@@ -64,7 +70,8 @@ export default function SettingsScreen() {
   useFocusEffect(
     useCallback(() => {
       loadSettings();
-    }, [])
+      if (user) setArchivedCount(countArchivedTransactions(user.id));
+    }, [user])
   );
 
   // const handleCurrencyChange = (currency: string) => {
@@ -82,18 +89,28 @@ export default function SettingsScreen() {
   // };
 
   const handleArchiveTransactions = () => {
+    if (!user) return;
+    const cutoff = getArchiveCutoff();
+    const count = countTransactionsBefore(user.id, cutoff);
+    if (count === 0) {
+      Alert.alert("Nothing to Archive", "You have no transactions older than 6 months.");
+      return;
+    }
+    const date = cutoff.toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
     Alert.alert(
       "Archive Old Transactions",
-      "This will archive all transactions older than 6 months. They won't be deleted but won't show in your main list.",
+      `Archive ${count} ${count === 1 ? "transaction" : "transactions"} from before ${date}? They leave your list but still count in reports, planners and balances. You can restore them any time.`,
       [
         { text: "Cancel", style: "cancel" },
         {
           text: "Archive",
           onPress: () => {
-            if (user) {
-              archiveOldTransactions(user.id);
-              Alert.alert("Done", "Old transactions have been archived.");
-            }
+            archiveOldTransactions(user.id, cutoff);
+            setArchivedCount(countArchivedTransactions(user.id));
           },
         },
       ]
@@ -131,6 +148,7 @@ export default function SettingsScreen() {
                       db.execSync(`DELETE FROM categories WHERE is_default = 0;`);
                       await AsyncStorage.removeItem(SETTINGS_KEY);
                       await loadStartDay();
+                      setArchivedCount(0);
                       loadUser();
                       Alert.alert("Done", "All data has been cleared.");
                     } catch (error) {
@@ -357,6 +375,39 @@ export default function SettingsScreen() {
               </Text>
               <Text className="text-xs mt-0.5" style={{ color: COLORS.textMuted }}>
                 Archive transactions older than 6 months
+              </Text>
+            </View>
+            <MaterialCommunityIcons
+              name="chevron-right"
+              size={20}
+              color={COLORS.gray400}
+            />
+          </TouchableOpacity>
+
+          <TouchableOpacity accessibilityRole="button"
+            onPress={() => (navigation as any).navigate("ArchivedScreen")}
+            className="flex-row items-center px-4 py-4"
+            style={{ borderBottomWidth: 1, borderBottomColor: COLORS.border }}
+          >
+            <View
+              className="w-8 h-8 rounded-full items-center justify-center mr-3"
+              style={{ backgroundColor: COLORS.warning + "20" }}
+            >
+              <MaterialCommunityIcons
+                name="archive-search"
+                size={16}
+                color={COLORS.warning}
+              />
+            </View>
+            <View className="flex-1">
+              <Text
+                className="text-sm font-semibold"
+                style={{ color: COLORS.textPrimary }}
+              >
+                Archived Transactions
+              </Text>
+              <Text className="text-xs mt-0.5" style={{ color: COLORS.textMuted }}>
+                {archivedCount === 0 ? "None" : `${archivedCount} hidden from your list`}
               </Text>
             </View>
             <MaterialCommunityIcons

@@ -23,23 +23,30 @@ export const createAccount = (
   return { ...data, id, createdAt };
 };
 
-export const getAccountsByUser = (userId: string): Account[] => {
-  const db = getDatabase();
-  const rows = db.getAllSync<any>(
-    `SELECT * FROM accounts WHERE user_id = ? AND is_active = 1 ORDER BY created_at ASC`,
-    [userId]
-  );
-  return rows.map((row) => ({
-    id: row.id,
-    userId: row.user_id,
-    name: row.name,
-    type: row.type,
-    totalAmount: row.total_amount,
-    currentBalance: row.current_balance,
-    currency: row.currency,
-    isActive: row.is_active === 1,
-    createdAt: row.created_at,
-  }));
+const mapAccount = (row: any): Account => ({
+  id: row.id,
+  userId: row.user_id,
+  name: row.name,
+  type: row.type,
+  totalAmount: row.total_amount,
+  currentBalance: row.current_balance,
+  currency: row.currency,
+  isActive: row.is_active === 1,
+  createdAt: row.created_at,
+});
+
+export const getAccountsByUser = (userId: string): Account[] =>
+  getDatabase()
+    .getAllSync<any>(
+      `SELECT * FROM accounts WHERE user_id = ? AND is_active = 1 ORDER BY created_at ASC`,
+      [userId]
+    )
+    .map(mapAccount);
+
+/** Deleted accounts included, so old transactions still show where they were. */
+export const getAccountById = (id: string): Account | null => {
+  const row = getDatabase().getFirstSync<any>(`SELECT * FROM accounts WHERE id = ?`, [id]);
+  return row ? mapAccount(row) : null;
 };
 
 export const updateAccount = (

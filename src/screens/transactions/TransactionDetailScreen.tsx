@@ -10,16 +10,16 @@ import { StackNavigationProp } from "@react-navigation/stack";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { COLORS, SHADOWS } from "../../constants";
 import { useThemeStore } from "../../store/useThemeStore";
-import { getTransactionById, deleteTransaction } from "../../database/queries/transactions";
+import { getTransactionById, deleteTransaction, restoreTransactions } from "../../database/queries/transactions";
 import { getCategoriesByUser } from "../../database/queries/categories";
-import { getAccountsByUser } from "../../database/queries/accounts";
+import { getAccountById } from "../../database/queries/accounts";
 import { getPlannersByUser } from "../../database/queries/planners";
 import { useUserStore } from "../../store/useUserStore";
 import { Transaction, HomeStackParamList } from "../../types";
 import { useMoney } from "../../hooks/useMoney";
 import ScreenHeader from "../../components/common/ScreenHeader";
 import PressableScale from "../../components/common/PressableScale";
-import { hapticDelete } from "../../utils/haptics";
+import { hapticDelete, hapticSuccess } from "../../utils/haptics";
 
 type DetailNavProp = StackNavigationProp<HomeStackParamList, "TransactionDetailScreen">;
 type DetailRouteProp = RouteProp<HomeStackParamList, "TransactionDetailScreen">;
@@ -56,12 +56,11 @@ export default function TransactionDetailScreen() {
       setTransaction(txn);
 
       const categories = getCategoriesByUser(user.id);
-      const accounts = getAccountsByUser(user.id);
       const planners = getPlannersByUser(user.id);
 
       const category = categories.find((c) => c.id === txn.categoryId);
-      const account = accounts.find((a) => a.id === txn.accountId);
-      const toAccount = accounts.find((a) => a.id === txn.toAccountId);
+      const account = getAccountById(txn.accountId);
+      const toAccount = txn.toAccountId ? getAccountById(txn.toAccountId) : null;
       const planner = planners.find((p) => p.id === txn.plannerId);
 
       setCategoryName(category?.name || "");
@@ -94,6 +93,13 @@ export default function TransactionDetailScreen() {
         },
       ]
     );
+  };
+
+  const handleRestore = () => {
+    if (!transaction) return;
+    restoreTransactions([transaction.id]);
+    hapticSuccess();
+    setTransaction({ ...transaction, isArchived: false });
   };
 
   if (!transaction) {
@@ -151,6 +157,7 @@ export default function TransactionDetailScreen() {
           </Text>
           <Text className="text-sm mt-1" style={{ color: COLORS.textSecondary }}>
             {config.label}
+            {transaction.isArchived ? " · Archived" : ""}
           </Text>
         </View>
       </ScreenHeader>
@@ -251,6 +258,19 @@ export default function TransactionDetailScreen() {
               {transaction.description}
             </Text>
           </View>
+        )}
+
+        {transaction.isArchived && (
+          <PressableScale
+            onPress={handleRestore}
+            className="rounded-2xl py-4 items-center flex-row justify-center mb-3"
+            style={{ backgroundColor: COLORS.gray200, gap: 8 }}
+          >
+            <MaterialCommunityIcons name="archive-arrow-up-outline" size={18} color={COLORS.link} />
+            <Text className="text-base font-bold" style={{ color: COLORS.link }}>
+              Restore
+            </Text>
+          </PressableScale>
         )}
 
         {/* Edit Button */}

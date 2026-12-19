@@ -22,6 +22,8 @@ import { Transaction, HomeStackParamList, TransactionWithMeta } from "../../type
 import { useMoney } from "../../hooks/useMoney";
 import { useMonthStartStore } from "../../store/useMonthStartStore";
 import { endOfDay, formatPeriod, getPeriod, shiftPeriod, startOfDay } from "../../utils/period";
+import TransactionRow from "../../components/common/TransactionRow";
+import { groupByDate } from "../../utils/groupByDate";
 import MonthSwitcher from "../../components/common/MonthSwitcher";
 import ScreenHeader from "../../components/common/ScreenHeader";
 import BottomSheet from "../../components/common/BottomSheet";
@@ -36,11 +38,6 @@ const TYPE_FILTERS = [
   { label: "Investment", value: "investment" },
   { label: "Transfer", value: "self_transfer" },
 ];
-
-interface GroupedTransactions {
-  title: string;
-  data: TransactionWithMeta[];
-}
 
 export default function TransactionsScreen() {
   const navigation = useNavigation<TransactionsNavProp>();
@@ -109,34 +106,7 @@ export default function TransactionsScreen() {
 
   // ─── Group transactions by date ───────────────────────────────────────────
 
-  const grouped: GroupedTransactions[] = useMemo(() => {
-    const map = new Map<string, TransactionWithMeta[]>();
-    const today = new Date();
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-
-    transactions.forEach((txn) => {
-      const date = new Date(txn.dateTime);
-      let label = "";
-
-      if (date.toDateString() === today.toDateString()) {
-        label = "Today";
-      } else if (date.toDateString() === yesterday.toDateString()) {
-        label = "Yesterday";
-      } else {
-        label = date.toLocaleDateString("en-IN", {
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-        });
-      }
-
-      if (!map.has(label)) map.set(label, []);
-      map.get(label)!.push(txn);
-    });
-
-    return Array.from(map.entries()).map(([title, data]) => ({ title, data }));
-  }, [transactions]);
+  const grouped = useMemo(() => groupByDate(transactions), [transactions]);
 
   // ─── Summary ──────────────────────────────────────────────────────────────
 
@@ -398,7 +368,6 @@ const onRefresh = useCallback(() => {
                           transactionId: txn.id,
                         })
                       }
-                      colors={COLORS}
                     />
                   );
                 })}
@@ -457,92 +426,6 @@ function SummaryChip({ label, amount, colors }: { label: string; amount: number;
         {money(amount)}
       </Text>
     </View>
-  );
-}
-
-// ─── Transaction Row ──────────────────────────────────────────────────────────
-
-function TransactionRow({
-  transaction,
-  isLast,
-  onPress,
-  colors
-}: {
-  transaction: TransactionWithMeta;
-  isLast: boolean;
-  onPress: () => void;
-  colors: any;
-}) {
-  const money = useMoney();
-  const { colors: COLORS } = useThemeStore();
-
-  const typeColors: Record<string, string> = {
-    income: COLORS.income,
-    expense: COLORS.expense,
-    investment: COLORS.investment,
-    self_transfer: COLORS.transfer,
-  };
-
-  const typeIcons: Record<string, string> = {
-    income: "arrow-down-circle",
-    expense: "arrow-up-circle",
-    investment: "trending-up",
-    self_transfer: "swap-horizontal",
-  };
-
-  const color = transaction.categoryColor || typeColors[transaction.type] || COLORS.primary;
-  const icon = transaction.categoryIcon || typeIcons[transaction.type] || "circle";
-  const isIncome = transaction.type === "income";
-
-  return (
-    <TouchableOpacity accessibilityRole="button"
-      onPress={onPress}
-      className="flex-row items-center px-4 py-3"
-      style={{
-        borderBottomWidth: isLast ? 0 : 1,
-        borderBottomColor: COLORS.border,
-      }}
-    >
-      <View
-        className="w-10 h-10 rounded-full items-center justify-center mr-3"
-        style={{ backgroundColor: color + "20" }}
-      >
-        <MaterialCommunityIcons name={icon as any} size={20} color={color} />
-      </View>
-      <View className="flex-1">
-  <Text
-    className="text-sm font-semibold"
-    style={{ color: COLORS.textPrimary }}
-    numberOfLines={1}
-  >
-    {transaction.type === "self_transfer"
-      ? "Transfer"
-      : transaction.categoryName || transaction.type}
-  </Text>
-  {transaction.note && (
-    <Text
-      className="text-xs"
-      style={{ color: COLORS.textSecondary }}
-      numberOfLines={1}
-    >
-      {transaction.note}
-    </Text>
-  )}
-  <Text className="text-xs mt-0.5" style={{ color: COLORS.textMuted }}>
-    {transaction.accountName} · {new Date(transaction.dateTime).toLocaleDateString("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    })}
-  </Text>
-</View>
-      <Text
-        className="text-sm font-bold"
-        style={{ color: isIncome ? COLORS.income : COLORS.expense, fontVariant: ["tabular-nums"] }}
-      >
-        {money(isIncome ? transaction.amount : -transaction.amount, { signed: true, currency: transaction.accountCurrency })}
-      </Text>
-    </TouchableOpacity>
   );
 }
 
